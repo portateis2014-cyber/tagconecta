@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tagconecta NFC</title>
+<meta name="theme-color" content="#0B7A55">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: app de uma tela para celular. Verde de máscara de solda + cobre da antena; abas embaixo, folhas que sobem para formulários e para "aproxime a etiqueta". */
+:root{--bg:#EDF1EE;--surface:#FFFFFF;--ink:#12241D;--muted:#586A61;--line:#D3DCD6;--soft:#E1EBE5;--accent:#0B7A55;--on-accent:#FFFFFF;--copper:#A8621C;--ok:#177A43;--warn:#8F5C0E;--bad:#B93426;
+--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0C1613;--surface:#14221D;--ink:#E7F0EB;--muted:#93A69D;--line:#27392F;--soft:#1B2F27;--accent:#38C48C;--on-accent:#06231A;--copper:#E2AA5E;--ok:#56D391;--warn:#E6B95F;--bad:#F27E70}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0C1613;--surface:#14221D;--ink:#E7F0EB;--muted:#93A69D;--line:#27392F;--soft:#1B2F27;--accent:#38C48C;--on-accent:#06231A;--copper:#E2AA5E;--ok:#56D391;--warn:#E6B95F;--bad:#F27E70}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+h1,h2,h3,p{margin:0}
+h1{font:700 26px/1.1 var(--display);text-wrap:balance}
+h2{font:700 19px/1.2 var(--display);text-wrap:balance}
+h3{font:600 15px/1.3 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--copper);outline-offset:2px}
+[hidden]{display:none!important}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.4-4.2A7.6 7.6 0 1 1 8.4 18.7L4 20z"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M6 3h3l1.5 4-2 1.5a12 12 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 5a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-sms" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5v.1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+<symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5v5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.5 6.9"/></symbol>
+<symbol id="i-app" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 14.5c.4 1 1.3 1.5 2.5 1.5 1.5 0 2.5-.7 2.5-1.9 0-2.8-4.8-1.4-4.8-4.2 0-1.1 1-1.9 2.3-1.9 1.1 0 2 .5 2.4 1.4M12 6.5v11"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+<symbol id="i-ler" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></symbol>
+<symbol id="i-gravar" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14.5 6.5l3 3"/></symbol>
+<symbol id="i-ferr" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+<symbol id="i-salvos" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20V4z"/></symbol>
+<symbol id="i-lixo" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+<symbol id="i-cima" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol>
+<symbol id="i-baixo" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></symbol>
+<symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-borracha" viewBox="0 0 24 24"><path d="M4 16l9-10 7 6-7 8H8l-4-4zM10 9.5l6.5 6"/></symbol>
+<symbol id="i-vazio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></symbol>
+<symbol id="i-abrir" viewBox="0 0 24 24"><path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/></symbol>
+<symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
+</svg>
+
+<div class="app">
+
+<style>
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 8px}
+.marca{display:flex;align-items:center;gap:9px;font:700 20px/1 var(--display);letter-spacing:-.01em}
+.marca svg{width:28px;height:28px;fill:none;stroke:var(--copper);stroke-width:9}
+.pilula{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--body);padding:6px 10px;border-radius:99px;border:1px solid currentColor;color:var(--muted);white-space:nowrap}
+.pilula::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pilula.ok{color:var(--ok)} .pilula.demo{color:var(--warn)}
+.aviso{margin:0 16px 6px;padding:10px 12px;border-left:3px solid var(--warn);background:var(--surface);border-radius:8px;font-size:13.5px;color:var(--ink)}
+.aviso b{font-weight:600}
+</style>
+<header class="topo">
+  <div class="marca"><svg aria-hidden="true"><use href="#i-bobina"/></svg>Tagconecta</div>
+  <span class="pilula" id="nfc-status">Verificando NFC</span>
+</header>
+<p class="aviso" id="aviso" hidden></p>
+
+<style>
+main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
+.vista{display:flex;flex-direction:column;gap:14px}
+.sub{color:var(--muted);font-size:14px;max-width:60ch}
+.cartao{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+.cab small{color:var(--muted);font:500 12.5px var(--mono)}
+.reg{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.reg:first-of-type{border-top:0}
+.reg.larga{grid-template-columns:40px minmax(0,1fr)}
+.reg.larga .acoes{grid-column:2;margin:-6px 0 -4px -9px}
+.selo{width:40px;height:40px;border-radius:10px;background:var(--soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.tipo{font:600 11.5px/1.2 var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tit{font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.det{font:400 12px/1.4 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.etq{font:500 10.5px/1 var(--mono);text-transform:none;letter-spacing:0;padding:3px 6px;border-radius:99px;border:1px dashed var(--copper);color:var(--copper)}
+.acoes{display:flex;gap:0}
+.ico-btn{width:36px;height:38px;border:0;background:transparent;color:var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
+.ico-btn:hover{background:var(--soft);color:var(--ink)}
+.ico-btn:disabled{opacity:.3;cursor:default}
+.ico-btn .ic{width:19px;height:19px}
+.vazio{color:var(--muted);font-size:14px;padding:6px 0}
+.btn{font:600 15px/1.2 var(--body);min-height:46px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.perigo{color:var(--bad);border-color:currentColor}
+.btn.largo{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.fila{display:flex;gap:8px;flex-wrap:wrap}
+.fila>.btn{flex:1 1 140px}
+.medidor .trilho{position:relative;height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.medidor .nivel{height:100%;border-radius:99px;background:var(--accent);min-width:4px}
+.medidor .nivel.cheio{background:var(--bad)}
+.medidor .marcas{position:relative;height:30px;margin-top:4px;font:400 11px/1.25 var(--mono);color:var(--muted)}
+.medidor .marcas span{position:absolute;top:0;transform:translateX(-50%);text-align:center;border-top:6px solid transparent;white-space:nowrap}
+.medidor .marcas span::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:6px;background:var(--muted)}
+.medidor .marcas span:last-child{transform:translateX(-100%);text-align:right}
+.medidor .marcas span:last-child::before{left:100%}
+.medidor .marcas b{font-weight:500;color:var(--ink)}
+.resumo{font-size:14px;margin-bottom:10px}
+.resumo b{font:500 14px var(--mono)}
+.opcao{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+.opcao input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+</style>
+<main id="rolagem">
+
+<section class="vista" id="v-gravar">
+  <div><h1>Gravar etiqueta</h1><p class="sub">Monte a lista de registros e encoste a etiqueta na traseira do celular.</p></div>
+  <div class="cartao">
+    <div class="cab"><h2>Registros</h2><small id="conta-reg">2 registros</small></div>
+    <div id="lista">
+      <div class="reg"><span class="selo"><svg class="ic"><use href="#i-link"/></svg></span><div><div class="tipo">Link <span class="etq">exemplo</span></div><div class="tit">https://exemplo.com.br</div><div class="det">19 bytes</div></div><div class="acoes"></div></div>
+      <div class="reg"><span class="selo"><svg class="ic"><use href="#i-text"/></svg></span><div><div class="tipo">Texto <span class="etq">exemplo</span></div><div class="tit">Etiqueta gravada com o Tagconecta</div><div class="det">40 bytes</div></div><div class="acoes"></div></div>
+    </div>
+    <div class="fila" style="margin-top:10px">
+      <button class="btn" type="button" data-acao="novo"><svg class="ic"><use href="#i-mais"/></svg>Adicionar registro</button>
+      <button class="btn" type="button" data-acao="limpar" id="btn-limpar">Limpar lista</button>
+    </div>
+  </div>
+  <div class="cartao medidor">
+    <p class="resumo" id="resumo"><b>59 bytes</b> · cabe na NTAG213</p>
+    <div class="trilho"><div class="nivel" id="nivel" style="width:6.8%"></div></div>
+    <div class="marcas" aria-hidden="true"><span style="left:15.8%"><b>137</b><br>NTAG213</span><span style="left:56.7%"><b>492</b><br>NTAG215</span><span style="left:100%"><b>868</b><br>NTAG216</span></div>
+  </div>
+  <label class="opcao" for="chk-substituir"><input type="checkbox" id="chk-substituir" checked><span>Substituir o que já estiver gravado na etiqueta</span></label>
+  <label class="opcao" for="chk-conferir"><input type="checkbox" id="chk-conferir" checked><span>Ler a etiqueta depois de gravar e conferir o conteúdo</span></label>
+  <button class="btn pri largo" type="button" data-acao="gravar" id="btn-gravar"><svg class="ic"><use href="#i-gravar"/></svg>Gravar na etiqueta</button>
+  <button class="btn largo" type="button" data-acao="salvar-perfil" id="btn-salvar"><svg class="ic"><use href="#i-salvos"/></svg>Salvar esta lista como perfil</button>
+</section>
+
+<style>
+.painel-ler{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:22px 14px}
+.painel-ler svg.grande{width:112px;height:112px;fill:none;stroke:var(--copper);stroke-width:5}
+.ficha{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:6px 0 8px}
+.ficha dt{color:var(--muted)} .ficha dd{margin:0;font:500 13.5px var(--mono);overflow-wrap:anywhere}
+</style>
+<section class="vista" id="v-ler" hidden>
+  <div><h1>Ler etiqueta</h1><p class="sub">Veja o número de série e tudo o que está gravado.</p></div>
+  <div class="cartao painel-ler">
+    <svg class="grande" aria-hidden="true"><use href="#i-bobina"/></svg>
+    <button class="btn pri largo" type="button" data-acao="ler"><svg class="ic"><use href="#i-ler"/></svg>Ler etiqueta</button>
+  </div>
+  <div class="cartao" id="leitura"><h2>Última leitura</h2><p class="vazio">Nenhuma leitura ainda. Toque em Ler etiqueta e encoste a etiqueta na traseira do celular.</p></div>
+</section>
+
+<style>
+.ferr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}
+.ferr p{font-size:14px;color:var(--muted)}
+.ferr .btn{grid-column:1/-1;margin-top:8px}
+.limites{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.rodape{font:400 12px var(--mono);color:var(--muted);text-align:center;padding-top:6px}
+</style>
+<section class="vista" id="v-ferramentas" hidden>
+  <div><h1>Ferramentas</h1><p class="sub">Copiar, apagar e proteger etiquetas.</p></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-copiar"/></svg></span><div><h3>Copiar etiqueta</h3><p>Lê uma etiqueta e grava o mesmo conteúdo em quantas outras você quiser.</p></div><button class="btn largo" type="button" data-acao="copiar">Copiar etiqueta</button></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-borracha"/></svg></span><div><h3>Apagar etiqueta</h3><p>Remove todos os registros e deixa a etiqueta vazia, pronta para gravar de novo.</p></div><button class="btn largo" type="button" data-acao="apagar">Apagar etiqueta</button></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-cadeado"/></svg></span><div><h3>Bloquear contra gravação</h3><p>Deixa a etiqueta somente leitura. Não dá para desfazer: grave e confira o conteúdo antes.</p></div><button class="btn perigo largo" type="button" data-acao="bloquear">Bloquear etiqueta</button></div>
+  <div class="cartao"><h3>O que o navegador não permite</h3>
+    <ul class="limites">
+      <li>Mostrar o modelo do chip e a memória total. O medidor usa os tamanhos das NTAG mais comuns.</li>
+      <li>Proteger a etiqueta com senha.</li>
+      <li>Ler ou gravar etiquetas fora do padrão NDEF, como cartões MIFARE Classic de catraca.</li>
+      <li>Funcionar no iPhone. O NFC pela web só existe no Chrome do Android.</li>
+    </ul>
+  </div>
+  <p class="rodape">Tagconecta NFC · By Portáteis Tecnologias</p>
+</section>
+
+<section class="vista" id="v-salvos" hidden>
+  <div><h1>Salvos</h1><p class="sub">Perfis de gravação e leituras recentes, guardados só neste aparelho.</p></div>
+  <div class="cartao"><div class="cab"><h2>Perfis</h2></div><div id="perfis"><p class="vazio">Nenhum perfil salvo. Monte uma lista em Gravar e toque em Salvar esta lista como perfil.</p></div></div>
+  <div class="cartao"><div class="cab"><h2>Leituras recentes</h2><button class="ico-btn" type="button" data-acao="limpar-historico" aria-label="Limpar leituras recentes" id="btn-limpar-hist" hidden><svg class="ic"><use href="#i-lixo"/></svg></button></div><div id="historico"><p class="vazio">As etiquetas que você ler aparecem aqui.</p></div></div>
+</section>
+
+</main>
+
+<style>
+.nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 11px;font:600 12px/1 var(--body);color:var(--muted);text-decoration:none}
+.nav a[aria-current="page"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+</style>
+<nav class="nav" aria-label="Seções">
+  <a href="#gravar" data-vista="gravar" aria-current="page"><svg class="ic"><use href="#i-gravar"/></svg>Gravar</a>
+  <a href="#ler" data-vista="ler"><svg class="ic"><use href="#i-ler"/></svg>Ler</a>
+  <a href="#ferramentas" data-vista="ferramentas"><svg class="ic"><use href="#i-ferr"/></svg>Ferramentas</a>
+  <a href="#salvos" data-vista="salvos"><svg class="ic"><use href="#i-salvos"/></svg>Salvos</a>
+</nav>
+</div>
+
+<style>
+.veu{position:fixed;inset:0;z-index:20;background:rgba(6,18,13,.6);display:flex;align-items:flex-end;justify-content:center}
+.folha{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px;display:flex;flex-direction:column;gap:12px}
+.folha-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grade-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.tipo-btn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:600 13.5px/1.2 var(--body);color:var(--ink);text-align:left;cursor:pointer}
+.tipo-btn .ic{color:var(--accent)}
+.campo{display:flex;flex-direction:column;gap:4px}
+.campo label{font:600 13px/1.3 var(--body)}
+.campo input,.campo textarea,.campo select{font:400 16px/1.4 var(--body);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.campo textarea{min-height:88px;resize:vertical}
+.dica{font-size:12.5px;color:var(--muted)}
+.erro{font-size:13.5px;color:var(--bad);font-weight:500}
+.op{align-items:center;text-align:center;padding-top:22px}
+.op .bob{width:132px;height:132px;fill:none;stroke:var(--copper);stroke-width:5}
+.op .bob.espera{animation:pulso 1.5s ease-in-out infinite}
+.op .bob.ok{stroke:var(--ok)} .op .bob.erro{stroke:var(--bad)}
+@keyframes pulso{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:1;transform:scale(1)}}
+.op p{font-size:15px;max-width:38ch}
+.op .pilha{display:flex;flex-direction:column;gap:8px;width:100%}
+.toast{position:fixed;z-index:30;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;max-width:90%;text-align:center}
+</style>
+<div class="veu" id="veu-folha" hidden><div class="folha" id="folha" role="dialog" aria-modal="true"></div></div>
+<div class="veu" id="veu-op" hidden><div class="folha op" role="dialog" aria-modal="true" aria-labelledby="op-tit">
+  <h2 id="op-tit"></h2>
+  <svg class="bob" id="op-bob" aria-hidden="true"><use href="#i-bobina"/></svg>
+  <p id="op-txt" aria-live="polite"></p>
+  <div class="pilha" id="op-btns"></div>
+</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const codif = new TextEncoder();
+const utf8 = s => codif.encode(s || '');
+const paraHex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+const deHex = h => { h = h || ''; const a = new Uint8Array(h.length >> 1); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; };
+const decod = (b, e) => { try { return new TextDecoder(e || 'utf-8').decode(b); } catch (_) { return new TextDecoder().decode(b); } };
+const novoId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
+const guarda = {
+  ler(k, padrao) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch (_) { return padrao; } },
+  por(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+};
+
+/* ---------- Formatos ---------- */
+const soDigitos = s => String(s || '').replace(/\D/g, '');
+const foneBR = s => { let d = soDigitos(s); if (!String(s || '').trim().startsWith('+') && (d.length === 10 || d.length === 11)) d = '55' + d; return d; };
+const vEsc = s => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+const tlv = (t, v) => [t >> 8, t & 255, v.length >> 8, v.length & 255, ...v];
+const SEG = { wpa2: ['WPA2/WPA3', 0x20, 0x08], misto: ['WPA/WPA2', 0x22, 0x0c], aberta: ['Aberta', 0x01, 0x01] };
+function montarWifi(ssid, seg, senha) {
+  const m = SEG[seg] || SEG.wpa2;
+  const cred = [...tlv(0x1026, [1]), ...tlv(0x1045, utf8(ssid)), ...tlv(0x1003, [0, m[1]]), ...tlv(0x100f, [0, m[2]]),
+    ...tlv(0x1027, seg === 'aberta' ? [] : utf8(senha)), ...tlv(0x1020, [255, 255, 255, 255, 255, 255])];
+  return new Uint8Array(tlv(0x100e, cred));
+}
+function lerWifi(b, saida) {
+  saida = saida || {};
+  let i = 0;
+  while (i + 4 <= b.length) {
+    const t = (b[i] << 8) | b[i + 1], n = (b[i + 2] << 8) | b[i + 3], v = b.subarray(i + 4, i + 4 + n);
+    if (t === 0x100e) lerWifi(v, saida);
+    else if (t === 0x1045) saida.ssid = decod(v);
+    else if (t === 0x1027) saida.senha = decod(v);
+    else if (t === 0x1003) saida.auth = (v[0] << 8) | v[1];
+    i += 4 + n;
+  }
+  return saida;
+}
+const REDES = { instagram: ['Instagram', 'https://instagram.com/'], facebook: ['Facebook', 'https://facebook.com/'], youtube: ['YouTube', 'https://youtube.com/@'], tiktok: ['TikTok', 'https://tiktok.com/@'], linkedin: ['LinkedIn', 'https://linkedin.com/in/'], x: ['X', 'https://x.com/'], telegram: ['Telegram', 'https://t.me/'] };
+
+/* Tipos de registro que a pessoa monta: campos do formulário, validação e conversão para o registro NDEF. */
+const TIPOS = {
+  texto: { nome: 'Texto', icone: 'text', campos: [{ k: 'texto', r: 'Texto', t: 'textarea', ph: 'Escreva o texto', ob: 1 }],
+    norm: f => ({ recordType: 'text', lang: 'pt', text: f.texto }) },
+  link: { nome: 'Link', icone: 'link', campos: [{ k: 'url', r: 'Endereço', t: 'url', ph: 'https://seusite.com.br', ob: 1 }],
+    norm: f => { const u = f.url.trim(); return { recordType: 'url', text: /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u }; } },
+  whatsapp: { nome: 'WhatsApp', icone: 'chat', campos: [{ k: 'numero', r: 'Número com DDD', t: 'tel', ph: '(75) 99999-0000', ob: 1, dica: 'Sem código do país, o app coloca +55.' }, { k: 'msg', r: 'Mensagem inicial (opcional)', t: 'textarea', ph: 'Olá! Vi a etiqueta e quero saber mais.' }],
+    valida: f => foneBR(f.numero).length < 10 ? 'Informe o número com DDD.' : '',
+    norm: f => ({ recordType: 'url', text: 'https://wa.me/' + foneBR(f.numero) + (f.msg ? '?text=' + encodeURIComponent(f.msg) : '') }) },
+  telefone: { nome: 'Telefone', icone: 'phone', campos: [{ k: 'numero', r: 'Número com DDD', t: 'tel', ph: '(75) 3333-0000', ob: 1 }],
+    valida: f => soDigitos(f.numero).length < 3 ? 'Informe o número.' : '',
+    norm: f => ({ recordType: 'url', text: 'tel:' + (soDigitos(f.numero).length >= 10 ? '+' : '') + foneBR(f.numero) }) },
+  sms: { nome: 'SMS', icone: 'sms', campos: [{ k: 'numero', r: 'Número com DDD', t: 'tel', ph: '(75) 99999-0000', ob: 1 }, { k: 'msg', r: 'Mensagem (opcional)', t: 'textarea' }],
+    valida: f => soDigitos(f.numero).length < 3 ? 'Informe o número.' : '',
+    norm: f => ({ recordType: 'url', text: 'sms:' + (soDigitos(f.numero).length >= 10 ? '+' : '') + foneBR(f.numero) + (f.msg ? '?body=' + encodeURIComponent(f.msg) : '') }) },
+  email: { nome: 'E-mail', icone: 'mail', campos: [{ k: 'para', r: 'Para', t: 'email', ph: 'contato@empresa.com.br', ob: 1 }, { k: 'assunto', r: 'Assunto (opcional)', t: 'text' }, { k: 'corpo', r: 'Mensagem (opcional)', t: 'textarea' }],
+    valida: f => /^\S+@\S+\.\S+$/.test(f.para.trim()) ? '' : 'Confira o endereço de e-mail.',
+    norm: f => { const q = []; if (f.assunto) q.push('subject=' + encodeURIComponent(f.assunto)); if (f.corpo) q.push('body=' + encodeURIComponent(f.corpo)); return { recordType: 'url', text: 'mailto:' + f.para.trim() + (q.length ? '?' + q.join('&') : '') }; } },
+  wifi: { nome: 'Wi-Fi', icone: 'wifi', campos: [{ k: 'ssid', r: 'Nome da rede', t: 'text', ph: 'Minha rede', ob: 1 }, { k: 'seg', r: 'Segurança', t: 'select', op: [['wpa2', 'WPA2 / WPA3 (mais comum)'], ['misto', 'WPA / WPA2 misto'], ['aberta', 'Aberta, sem senha']] }, { k: 'senha', r: 'Senha', t: 'text', dica: 'Fica gravada sem criptografia: qualquer pessoa que ler a etiqueta vê a senha.' }],
+    valida: f => utf8(f.ssid).length > 32 ? 'O nome da rede passa de 32 bytes.' : (f.seg !== 'aberta' && (f.senha || '').length < 8 ? 'A senha precisa de pelo menos 8 caracteres.' : ''),
+    norm: f => ({ recordType: 'mime', mediaType: 'application/vnd.wsc', hex: paraHex(montarWifi(f.ssid, f.seg || 'wpa2', f.senha || '')) }) },
+  contato: { nome: 'Contato', icone: 'user', campos: [{ k: 'nome', r: 'Nome', t: 'text', ob: 1 }, { k: 'empresa', r: 'Empresa (opcional)', t: 'text' }, { k: 'cargo', r: 'Cargo (opcional)', t: 'text' }, { k: 'fone', r: 'Celular (opcional)', t: 'tel', ph: '(75) 99999-0000' }, { k: 'email', r: 'E-mail (opcional)', t: 'email' }, { k: 'site', r: 'Site (opcional)', t: 'url' }],
+    norm: f => { const l = ['BEGIN:VCARD', 'VERSION:3.0', 'N:;' + vEsc(f.nome) + ';;;', 'FN:' + vEsc(f.nome)]; if (f.empresa) l.push('ORG:' + vEsc(f.empresa)); if (f.cargo) l.push('TITLE:' + vEsc(f.cargo)); if (f.fone) l.push('TEL;TYPE=CELL:+' + foneBR(f.fone)); if (f.email) l.push('EMAIL:' + f.email.trim()); if (f.site) l.push('URL:' + f.site.trim()); l.push('END:VCARD'); return { recordType: 'mime', mediaType: 'text/vcard', hex: paraHex(utf8(l.join('\r\n'))) }; } },
+  local: { nome: 'Localização', icone: 'pin', campos: [{ k: 'lat', r: 'Latitude', t: 'text', modo: 'decimal', ph: '-12.2664', ob: 1 }, { k: 'lon', r: 'Longitude', t: 'text', modo: 'decimal', ph: '-38.9663', ob: 1, dica: 'No Google Maps, segure o dedo no ponto para ver as coordenadas.' }],
+    valida: f => { const a = Number(String(f.lat).replace(',', '.')), o = Number(String(f.lon).replace(',', '.')); return (isFinite(a) && isFinite(o) && Math.abs(a) <= 90 && Math.abs(o) <= 180) ? '' : 'Use coordenadas em graus decimais, como -12.2664 e -38.9663.'; },
+    norm: f => ({ recordType: 'url', text: 'geo:' + Number(String(f.lat).replace(',', '.')) + ',' + Number(String(f.lon).replace(',', '.')) }) },
+  social: { nome: 'Rede social', icone: 'at', campos: [{ k: 'rede', r: 'Rede', t: 'select', op: Object.keys(REDES).map(k => [k, REDES[k][0]]) }, { k: 'usuario', r: 'Usuário', t: 'text', ph: 'seuperfil', ob: 1 }],
+    norm: f => ({ recordType: 'url', text: (REDES[f.rede] || REDES.instagram)[1] + encodeURIComponent(f.usuario.trim().replace(/^@/, '')) }) },
+  app: { nome: 'Aplicativo', icone: 'app', campos: [{ k: 'pacote', r: 'Pacote do app Android', t: 'text', ph: 'com.whatsapp', ob: 1, dica: 'Abre o app no Android, ou a página dele na Play Store se não estiver instalado.' }],
+    valida: f => /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(f.pacote.trim()) ? '' : 'O pacote tem o formato com.empresa.app.',
+    norm: f => ({ recordType: 'android.com:pkg', hex: paraHex(utf8(f.pacote.trim())) }) },
+  pix: { nome: 'Pix copia e cola', icone: 'coin', campos: [{ k: 'codigo', r: 'Código Pix copia e cola', t: 'textarea', ph: '00020126…', ob: 1, dica: 'É gravado como texto. O celular mostra o código para copiar, mas não abre o app do banco sozinho. Códigos longos pedem NTAG215 ou maior.' }],
+    norm: f => ({ recordType: 'text', lang: 'pt', text: f.codigo.trim() }) },
+  mime: { nome: 'Dados (MIME)', icone: 'code', campos: [{ k: 'tipo', r: 'Tipo MIME', t: 'text', ph: 'application/json', ob: 1 }, { k: 'conteudo', r: 'Conteúdo', t: 'textarea', ph: '{"id": 123}', ob: 1 }],
+    valida: f => /^[\w.+-]+\/[\w.+-]+$/.test(f.tipo.trim()) ? '' : 'O tipo MIME tem o formato tipo/subtipo.',
+    norm: f => ({ recordType: 'mime', mediaType: f.tipo.trim().toLowerCase(), hex: paraHex(utf8(f.conteudo)) }) }
+};
+
+/* ---------- Registro normalizado: {recordType, mediaType, lang, text, hex, nested} ---------- */
+const PREFIXOS = ['https://www.', 'http://www.', 'https://', 'http://', 'mailto:', 'tel:'];
+function tamanho(n) {
+  let t = 0, p = 0;
+  const bytes = n.hex ? n.hex.length >> 1 : 0;
+  switch (n.recordType) {
+    case 'empty': return 3;
+    case 'text': t = 1; p = 1 + (n.lang || 'pt').length + utf8(n.text).length; break;
+    case 'url': { const u = n.text || ''; const pre = PREFIXOS.find(x => u.startsWith(x)) || ''; t = 1; p = 1 + utf8(u.slice(pre.length)).length; break; }
+    case 'absolute-url': t = utf8(n.text).length; break;
+    case 'mime': t = (n.mediaType || '').length; p = bytes; break;
+    case 'smart-poster': t = 2; p = (n.nested || []).reduce((s, x) => s + tamanho(x), 0); break;
+    case 'unknown': p = bytes; break;
+    default: t = (n.recordType || '').length; p = bytes;
+  }
+  return 2 + (p < 256 ? 1 : 4) + t + p;
+}
+const ESQUEMAS = /^(https?|tel|mailto|sms|geo):/i;
+function descrever(n) {
+  const b = n.hex ? deHex(n.hex) : new Uint8Array();
+  const trecho = () => b.length ? paraHex(b.subarray(0, 24)).replace(/(..)/g, '$1 ').trim() + (b.length > 24 ? ' …' : '') : '';
+  if (n.recordType === 'text') {
+    const pix = /^000201/.test(n.text || '') && /br\.gov\.bcb\.pix/i.test(n.text);
+    return { icone: pix ? 'coin' : 'text', tipo: pix ? 'Pix copia e cola' : 'Texto', tit: n.text || '(vazio)', copia: n.text };
+  }
+  if (n.recordType === 'url' || n.recordType === 'absolute-url') {
+    const u = n.text || '', href = ESQUEMAS.test(u) ? u : '';
+    let m;
+    if ((m = u.match(/^https?:\/\/(?:wa\.me|api\.whatsapp\.com\/send\?phone=)\/?(\d+)/i))) { let msg = ''; try { msg = decodeURIComponent((u.match(/[?&]text=([^&]*)/) || [])[1] || ''); } catch (_) {} return { icone: 'chat', tipo: 'WhatsApp', tit: '+' + m[1], sub: msg, href, copia: u }; }
+    if (/^tel:/i.test(u)) return { icone: 'phone', tipo: 'Telefone', tit: u.slice(4), href, copia: u.slice(4) };
+    if (/^sms:/i.test(u)) return { icone: 'sms', tipo: 'SMS', tit: u.slice(4).split('?')[0], href, copia: u };
+    if (/^mailto:/i.test(u)) return { icone: 'mail', tipo: 'E-mail', tit: u.slice(7).split('?')[0], href, copia: u.slice(7).split('?')[0] };
+    if (/^geo:/i.test(u)) return { icone: 'pin', tipo: 'Localização', tit: u.slice(4), href, copia: u.slice(4) };
+    if (/^https?:\/\/(www\.)?(instagram\.com|facebook\.com|youtube\.com|tiktok\.com|linkedin\.com|x\.com|t\.me)\//i.test(u)) return { icone: 'at', tipo: 'Rede social', tit: u, href, copia: u };
+    return { icone: 'link', tipo: 'Link', tit: u || '(vazio)', href, copia: u };
+  }
+  if (n.recordType === 'mime') {
+    const mt = n.mediaType || '';
+    if (mt === 'application/vnd.wsc') { const w = lerWifi(b); const s = w.auth === 1 ? 'Aberta' : (w.auth === 0x22 ? 'WPA/WPA2' : 'WPA2/WPA3'); return { icone: 'wifi', tipo: 'Wi-Fi', tit: w.ssid || '(rede sem nome)', sub: s + (w.senha ? ' · senha: ' + w.senha : ''), copia: w.senha || w.ssid }; }
+    if (/^text\/(x-)?vcard$/i.test(mt)) { const v = decod(b); const fn = (v.match(/^FN:(.*)$/mi) || [])[1] || 'Contato'; const tel = (v.match(/^TEL[^:]*:(.*)$/mi) || [])[1] || ''; return { icone: 'user', tipo: 'Contato', tit: fn.replace(/\\([\\;,])/g, '$1').trim(), sub: tel.trim(), copia: v }; }
+    if (/^text\/|json|xml/i.test(mt)) { const v = decod(b); return { icone: 'code', tipo: 'Dados · ' + mt, tit: v || '(vazio)', copia: v }; }
+    return { icone: 'code', tipo: 'Dados · ' + mt, tit: plural(b.length, 'byte', 'bytes'), sub: trecho(), copia: paraHex(b) };
+  }
+  if (n.recordType === 'empty') return { icone: 'vazio', tipo: 'Vazio', tit: 'Registro vazio' };
+  if (n.recordType === 'android.com:pkg') return { icone: 'app', tipo: 'Aplicativo', tit: decod(b), copia: decod(b) };
+  if (n.recordType === 'smart-poster') { const u = (n.nested || []).find(x => x.recordType === 'url'); return { icone: 'link', tipo: 'Smart poster', tit: u ? u.text : 'Sem link', href: u && ESQUEMAS.test(u.text) ? u.text : '', copia: u ? u.text : '' }; }
+  return { icone: 'code', tipo: n.recordType === 'unknown' ? 'Desconhecido' : 'Externo', tit: n.recordType === 'unknown' ? plural(b.length, 'byte', 'bytes') : n.recordType, sub: trecho(), copia: paraHex(b) };
+}
+function paraGravar(n) {
+  switch (n.recordType) {
+    case 'text': return { recordType: 'text', lang: n.lang || 'pt', data: n.text || '' };
+    case 'url': case 'absolute-url': return { recordType: n.recordType, data: n.text || '' };
+    case 'mime': return { recordType: 'mime', mediaType: n.mediaType, data: deHex(n.hex) };
+    case 'empty': return { recordType: 'empty' };
+    case 'smart-poster': return { recordType: 'smart-poster', data: { records: (n.nested || []).map(paraGravar) } };
+    default: return { recordType: n.recordType, data: deHex(n.hex) };
+  }
+}
+function deNdef(r) {
+  const b = r.data ? new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength) : new Uint8Array();
+  const n = { recordType: r.recordType };
+  if (r.mediaType) n.mediaType = r.mediaType;
+  if (r.recordType === 'text') { n.lang = r.lang || 'pt'; n.text = decod(b, r.encoding); }
+  else if (r.recordType === 'url' || r.recordType === 'absolute-url') n.text = decod(b);
+  else if (r.recordType === 'smart-poster') { try { n.nested = Array.from(r.toRecords() || []).map(deNdef); } catch (_) { n.nested = []; } }
+  else n.hex = paraHex(b);
+  return n;
+}
+const normDe = item => item.kind === 'bruto' ? item.norm : TIPOS[item.kind].norm(item.f);
+const canon = l => JSON.stringify(l.filter(n => n.recordType !== 'empty').map(n => [n.recordType, (n.mediaType || '').toLowerCase(), n.text || '', n.hex || '']));
+const igual = (a, b) => canon(a) === canon(b);
+const totalBytes = norms => norms.reduce((s, n) => s + tamanho(n), 0);
+
+/* ---------- NFC: real (Chrome no Android) ou demonstração ---------- */
+const pausa = (ms, sinal) => new Promise((ok, falha) => { const t = setTimeout(ok, ms); sinal.addEventListener('abort', () => { clearTimeout(t); falha(new DOMException('Cancelado', 'AbortError')); }, { once: true }); });
+const erroNfc = nome => new DOMException('', nome);
+const virtual = { serial: '04:a2:2b:6a:5c:71:80', bloqueada: false, registros: [{ recordType: 'url', text: 'https://exemplo.com.br/cardapio' }, { recordType: 'text', lang: 'pt', text: 'Etiqueta virtual de demonstração' }] };
+const nfcDemo = {
+  async ler(s) { await pausa(1300, s); return { serial: virtual.serial, registros: JSON.parse(JSON.stringify(virtual.registros)) }; },
+  async gravar(norms, op, s) {
+    await pausa(1300, s);
+    if (virtual.bloqueada) throw erroNfc('NotAllowedError');
+    if (!op.overwrite && virtual.registros.length) throw erroNfc('NotAllowedError');
+    if (totalBytes(norms) > 868) throw erroNfc('NetworkError');
+    virtual.registros = JSON.parse(JSON.stringify(norms.filter(n => n.recordType !== 'empty')));
+  },
+  async gravarConferir(norms, op, s, fase) {
+    await this.gravar(norms, op, s);
+    fase('Gravado. Lendo de volta para conferir…', 'Concluir sem conferir');
+    await pausa(900, s);
+    return { ok: true, lido: { serial: virtual.serial, registros: JSON.parse(JSON.stringify(virtual.registros)) } };
+  },
+  async bloquear(s) { await pausa(1300, s); virtual.bloqueada = true; }
+};
+const nfcReal = {
+  async ler(s) {
+    const r = new NDEFReader();
+    await r.scan({ signal: s });
+    return await new Promise((ok, falha) => {
+      r.addEventListener('reading', ev => ok({ serial: ev.serialNumber || '', registros: Array.from(ev.message.records).map(deNdef) }), { once: true });
+      r.addEventListener('readingerror', () => falha(erroNfc('DataError')), { once: true });
+      s.addEventListener('abort', () => falha(new DOMException('Cancelado', 'AbortError')), { once: true });
+    });
+  },
+  gravar(norms, op, s) { return new NDEFReader().write({ records: norms.map(paraGravar) }, { overwrite: !!op.overwrite, signal: s }); },
+  /* Grava com a leitura ligada e confere o que ficou na etiqueta. A leitura pode chegar no mesmo toque ou só em um novo toque. */
+  async gravarConferir(norms, op, s, fase) {
+    const r = new NDEFReader();
+    let ultimo = null, acordar = null;
+    r.addEventListener('reading', ev => { ultimo = { serial: ev.serialNumber || '', registros: Array.from(ev.message.records).map(deNdef), t: performance.now() }; if (acordar) acordar(); });
+    const cancelado = new Promise((_, falha) => s.addEventListener('abort', () => falha(new DOMException('Cancelado', 'AbortError')), { once: true }));
+    cancelado.catch(() => {});
+    await r.scan({ signal: s });
+    await r.write({ records: norms.map(paraGravar) }, { overwrite: !!op.overwrite, signal: s });
+    const t0 = performance.now();
+    fase('Gravado. Lendo de volta para conferir…', 'Concluir sem conferir');
+    let pediu = false;
+    for (;;) {
+      if (ultimo) {
+        if (igual(ultimo.registros, norms)) return { ok: true, lido: ultimo };
+        if (ultimo.t - t0 > 800) return { ok: false, lido: ultimo };
+      }
+      const visto = ultimo;
+      await Promise.race([cancelado, new Promise(ok => { const t = setTimeout(ok, 1200); acordar = () => { clearTimeout(t); ok(); }; })]);
+      acordar = null;
+      if (ultimo === visto && !pediu) { pediu = true; fase('Gravado. Afaste a etiqueta e encoste de novo para conferir o conteúdo.', 'Concluir sem conferir'); }
+    }
+  },
+  bloquear(s) { const r = new NDEFReader(); if (typeof r.makeReadOnly !== 'function') throw erroNfc('VersaoError'); return r.makeReadOnly({ signal: s }); }
+};
+let emQuadro = false; try { emQuadro = window.self !== window.top; } catch (_) { emQuadro = true; }
+const temNfc = 'NDEFReader' in window && !emQuadro;
+const nfc = temNfc ? nfcReal : nfcDemo;
+const motivoDemo = temNfc ? '' : (emQuadro ? 'Nesta prévia o navegador bloqueia o NFC. Para gravar de verdade, hospede o arquivo em um endereço HTTPS e abra no Chrome do Android.'
+  : (!window.isSecureContext ? 'O NFC só funciona em endereço HTTPS. Hospede o arquivo com HTTPS e abra no Chrome do Android.' : 'Este navegador não tem NFC pela web. Abra no Chrome do Android com o NFC ligado.'));
+function mensagemErro(e) {
+  switch (e && e.name) {
+    case 'NotAllowedError': return 'Gravação recusada. A permissão de NFC foi negada, a etiqueta está bloqueada contra gravação ou já tem conteúdo e a opção de substituir está desligada.';
+    case 'NotSupportedError': return 'O aparelho não tem NFC compatível ou esta etiqueta não aceita o padrão NDEF.';
+    case 'NotReadableError': return 'O NFC está desligado ou sem permissão. Ligue o NFC nas configurações do Android e tente de novo.';
+    case 'NetworkError': return 'A transferência falhou. Mantenha a etiqueta encostada até o fim. Se repetir, o conteúdo pode ser maior que a memória da etiqueta.';
+    case 'DataError': return 'Não foi possível ler. A etiqueta pode não ser NDEF ou saiu de perto cedo demais.';
+    case 'VersaoError': return 'Esta versão do Chrome não bloqueia etiquetas. Atualize para a versão 100 ou mais nova.';
+    default: return 'Algo deu errado' + (e && e.message ? ': ' + e.message : '.') ;
+  }
+}
+
+/* ---------- Estado ---------- */
+const CH = { rascunho: 'tagconecta.rascunho', perfis: 'tagconecta.perfis', historico: 'tagconecta.historico' };
+const valido = it => it && (it.kind === 'bruto' ? it.norm && it.norm.recordType : TIPOS[it.kind] && it.f);
+let lista = (guarda.ler(CH.rascunho, null) || [
+  { uid: 'ex1', kind: 'link', f: { url: 'https://exemplo.com.br' }, exemplo: true },
+  { uid: 'ex2', kind: 'texto', f: { texto: 'Etiqueta gravada com o Tagconecta' }, exemplo: true }
+]).filter(valido);
+let perfis = guarda.ler(CH.perfis, []);
+let historico = guarda.ler(CH.historico, []);
+let ultima = null;
+const salvarLista = () => guarda.por(CH.rascunho, lista);
+
+/* ---------- Telas ---------- */
+function linhaRegistro(n, extra) {
+  const d = descrever(n);
+  return `<div class="reg${extra && extra.larga ? ' larga' : ''}"><span class="selo">${ic(d.icone)}</span><div><div class="tipo">${esc(d.tipo)}${extra && extra.exemplo ? ' <span class="etq">exemplo</span>' : ''}</div><div class="tit">${esc(d.tit.length > 180 ? d.tit.slice(0, 180) + '…' : d.tit)}</div><div class="det">${d.sub ? esc(d.sub) + ' · ' : ''}${plural(tamanho(n), 'byte', 'bytes')}</div></div><div class="acoes">${extra ? extra.acoes(d) : ''}</div></div>`;
+}
+function desenharLista() {
+  const el = $('#lista');
+  if (!lista.length) el.innerHTML = '<p class="vazio">Lista vazia. Adicione um registro para gravar.</p>';
+  else el.innerHTML = lista.map((it, i) => linhaRegistro(normDe(it), { exemplo: it.exemplo, larga: true, acoes: () =>
+    `<button class="ico-btn" type="button" data-acao="subir" data-i="${i}" aria-label="Mover para cima" ${i === 0 ? 'disabled' : ''}>${ic('cima')}</button>` +
+    `<button class="ico-btn" type="button" data-acao="descer" data-i="${i}" aria-label="Mover para baixo" ${i === lista.length - 1 ? 'disabled' : ''}>${ic('baixo')}</button>` +
+    (it.kind === 'bruto' ? '' : `<button class="ico-btn" type="button" data-acao="editar" data-i="${i}" aria-label="Editar">${ic('gravar')}</button>`) +
+    `<button class="ico-btn" type="button" data-acao="remover" data-i="${i}" aria-label="Remover">${ic('lixo')}</button>` })).join('');
+  const total = totalBytes(lista.map(normDe));
+  $('#conta-reg').textContent = plural(lista.length, 'registro', 'registros');
+  const cabe = total <= 137 ? 'cabe na NTAG213' : total <= 492 ? 'pede NTAG215 ou maior' : total <= 868 ? 'só cabe na NTAG216' : 'não cabe nas NTAG comuns';
+  $('#resumo').innerHTML = `<b>${plural(total, 'byte', 'bytes')}</b> · ${lista.length ? cabe : 'nada para gravar'}`;
+  const nivel = $('#nivel');
+  nivel.style.width = Math.min(100, total / 868 * 100).toFixed(1) + '%';
+  nivel.classList.toggle('cheio', total > 868);
+  $('#btn-gravar').disabled = $('#btn-salvar').disabled = $('#btn-limpar').disabled = !lista.length;
+}
+function desenharLeitura() {
+  const el = $('#leitura');
+  if (!ultima) return;
+  const total = totalBytes(ultima.registros);
+  el.innerHTML = `<h2>Última leitura</h2>
+    <dl class="ficha"><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>` +
+    (ultima.registros.length ? ultima.registros.map((n, i) => linhaRegistro(n, { acoes: d =>
+      (d.href ? `<a class="ico-btn" href="${esc(d.href)}" target="_blank" rel="noopener" aria-label="Abrir">${ic('abrir')}</a>` : '') +
+      (d.copia ? `<button class="ico-btn" type="button" data-acao="copiar-texto" data-i="${i}" aria-label="Copiar conteúdo">${ic('copiar')}</button>` : '') })).join('')
+      + `<button class="btn largo" type="button" data-acao="usar-leitura" style="margin-top:10px">${ic('gravar')}Usar este conteúdo em Gravar</button>`
+      : '<p class="vazio">Etiqueta vazia, pronta para gravar.</p>');
+}
+function desenharSalvos() {
+  $('#perfis').innerHTML = perfis.length ? perfis.map((p, i) => `<div class="reg"><span class="selo">${ic('salvos')}</span><div><div class="tit">${esc(p.nome)}</div><div class="det">${plural(p.itens.length, 'registro', 'registros')} · ${esc(new Date(p.quando).toLocaleDateString('pt-BR'))}</div></div><div class="acoes"><button class="ico-btn" type="button" data-acao="abrir-perfil" data-i="${i}" aria-label="Carregar em Gravar">${ic('gravar')}</button><button class="ico-btn" type="button" data-acao="apagar-perfil" data-i="${i}" aria-label="Apagar perfil">${ic('lixo')}</button></div></div>`).join('')
+    : '<p class="vazio">Nenhum perfil salvo. Monte uma lista em Gravar e toque em Salvar esta lista como perfil.</p>';
+  $('#historico').innerHTML = historico.length ? historico.map((h, i) => { const d = h.registros[0] ? descrever(h.registros[0]) : null; return `<div class="reg"><span class="selo">${ic(d ? d.icone : 'vazio')}</span><div><div class="tit">${esc(d ? d.tit.slice(0, 80) : 'Etiqueta vazia')}</div><div class="det">${esc(h.serial || 'sem série')} · ${esc(new Date(h.quando).toLocaleString('pt-BR'))}</div></div><div class="acoes"><button class="ico-btn" type="button" data-acao="abrir-leitura" data-i="${i}" aria-label="Ver leitura">${ic('abrir')}</button></div></div>`; }).join('')
+    : '<p class="vazio">As etiquetas que você ler aparecem aqui.</p>';
+  $('#btn-limpar-hist').hidden = !historico.length;
+}
+const VISTAS = ['gravar', 'ler', 'ferramentas', 'salvos'];
+function mostrarVista() {
+  const v = VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'gravar';
+  VISTAS.forEach(x => { $('#v-' + x).hidden = x !== v; });
+  document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $('#rolagem').scrollTop = 0;
+}
+let relogioToast;
+function avisar(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(relogioToast); relogioToast = setTimeout(() => { t.hidden = true; }, 2600); }
+
+/* ---------- Folha de formulários ---------- */
+const topoFolha = tit => `<div class="folha-topo"><h2 id="folha-tit">${esc(tit)}</h2><button class="ico-btn" type="button" data-acao="fechar-folha" aria-label="Fechar">${ic('x')}</button></div>`;
+function abrirFolha(html) { const f = $('#folha'); f.innerHTML = html; f.setAttribute('aria-labelledby', 'folha-tit'); $('#veu-folha').hidden = false; f.scrollTop = 0; const alvo = f.querySelector('input,textarea,select,.tipo-btn'); if (alvo) alvo.focus(); }
+function fecharFolha() { $('#veu-folha').hidden = true; $('#folha').innerHTML = ''; }
+function folhaTipos() {
+  abrirFolha(topoFolha('Novo registro') + '<div class="grade-tipos">' + Object.keys(TIPOS).map(k => `<button class="tipo-btn" type="button" data-acao="form" data-kind="${k}">${ic(TIPOS[k].icone)}${esc(TIPOS[k].nome)}</button>`).join('') + '</div>');
+}
+function folhaForm(kind, indice) {
+  const T = TIPOS[kind], atual = indice != null ? lista[indice].f : {};
+  const campos = T.campos.map(c => {
+    const id = 'f-' + c.k, v = atual[c.k] == null ? '' : atual[c.k];
+    let ctl;
+    if (c.t === 'textarea') ctl = `<textarea id="${id}" name="${c.k}" placeholder="${esc(c.ph || '')}">${esc(v)}</textarea>`;
+    else if (c.t === 'select') ctl = `<select id="${id}" name="${c.k}">${c.op.map(o => `<option value="${o[0]}" ${v === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    else ctl = `<input id="${id}" name="${c.k}" type="${c.t === 'url' ? 'text' : c.t}" ${c.t === 'url' ? 'inputmode="url" autocapitalize="off"' : ''} ${c.modo ? 'inputmode="' + c.modo + '"' : ''} autocomplete="off" placeholder="${esc(c.ph || '')}" value="${esc(v)}">`;
+    return `<div class="campo"><label for="${id}">${esc(c.r)}</label>${ctl}${c.dica ? `<span class="dica">${esc(c.dica)}</span>` : ''}</div>`;
+  }).join('');
+  abrirFolha(topoFolha(T.nome) + `<form id="form-reg" data-kind="${kind}" data-i="${indice == null ? '' : indice}" novalidate style="display:flex;flex-direction:column;gap:12px">${campos}<p class="erro" id="form-erro" role="alert" hidden></p><button class="btn pri largo" type="submit">${indice == null ? 'Adicionar à lista' : 'Salvar alterações'}</button></form>`);
+}
+function enviarForm(form) {
+  const kind = form.dataset.kind, T = TIPOS[kind], f = {};
+  T.campos.forEach(c => { f[c.k] = form.elements[c.k].value; });
+  let erro = '';
+  const falta = T.campos.find(c => c.ob && !String(f[c.k]).trim());
+  if (falta) erro = 'Preencha o campo ' + falta.r.replace(/ \(.*\)$/, '') + '.';
+  else if (T.valida) erro = T.valida(f);
+  if (erro) { const e = $('#form-erro'); e.textContent = erro; e.hidden = false; return; }
+  if (form.dataset.i !== '') { const it = lista[+form.dataset.i]; it.f = f; delete it.exemplo; }
+  else lista.push({ uid: novoId(), kind, f });
+  salvarLista(); desenharLista(); fecharFolha();
+}
+function folhaPerfil() {
+  abrirFolha(topoFolha('Salvar perfil') + `<form id="form-perfil" novalidate style="display:flex;flex-direction:column;gap:12px"><div class="campo"><label for="f-nome-perfil">Nome do perfil</label><input id="f-nome-perfil" name="nome" type="text" autocomplete="off" placeholder="Cartão de visita, Wi-Fi da loja…"></div><p class="erro" id="form-erro" role="alert" hidden></p><button class="btn pri largo" type="submit">Salvar perfil</button></form>`);
+}
+function folhaBloquear() {
+  abrirFolha(topoFolha('Bloquear etiqueta') + `<p>A etiqueta fica somente leitura para sempre. Ninguém mais consegue gravar ou apagar, nem você.</p><p class="dica">Antes de bloquear, leia a etiqueta e confira se o conteúdo está certo.</p><button class="btn perigo largo" type="button" data-acao="confirmar-bloqueio">${ic('cadeado')}Bloquear para sempre</button><button class="btn largo" type="button" data-acao="fechar-folha">Cancelar</button>`);
+}
+
+/* ---------- Folha "aproxime a etiqueta" ---------- */
+let controle = null, acoesOp = [];
+function estadoOp(estado, texto, botoes) {
+  $('#op-bob').setAttribute('class', 'bob ' + estado);
+  $('#op-txt').textContent = texto;
+  acoesOp = botoes;
+  $('#op-btns').innerHTML = botoes.map((b, i) => `<button class="btn largo ${b.pri ? 'pri' : ''}" type="button" data-acao="op" data-i="${i}">${esc(b.r)}</button>`).join('');
+}
+function fecharOp() { if (controle) controle.abort(); controle = null; $('#veu-op').hidden = true; }
+const dicaEspera = temNfc ? 'Encoste a etiqueta na traseira do celular e segure até terminar.' : 'Demonstração: simulando uma etiqueta virtual.';
+function operar(o) {
+  $('#op-tit').textContent = o.titulo;
+  $('#veu-op').hidden = false;
+  const tentar = async () => {
+    estadoOp('espera', (o.espera ? o.espera + ' ' : '') + dicaEspera, [{ r: 'Cancelar', f: fecharOp }]);
+    const meu = controle = new AbortController();
+    try {
+      const res = await o.acao(meu.signal, (texto, rotulo) => { if (meu === controle) estadoOp('espera', texto, [{ r: rotulo || 'Cancelar', f: fecharOp }]); });
+      meu.abort();
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {}
+      if (o.depois) o.depois(res);
+      if (o.fechar) { fecharOp(); return; }
+      const botoes = [];
+      if (o.seguir) botoes.push({ r: o.seguir.r, f: o.seguir.f, pri: true });
+      const falhou = o.falhou && o.falhou(res);
+      if (o.repetir) botoes.push({ r: o.repetir, f: tentar });
+      botoes.push({ r: 'Concluir', f: fecharOp, pri: !o.seguir });
+      estadoOp(falhou ? 'erro' : 'ok', o.sucesso(res), botoes);
+    } catch (e) {
+      if (meu !== controle) return;
+      if (e && e.name === 'AbortError') return;
+      estadoOp('erro', mensagemErro(e), [{ r: 'Tentar de novo', f: tentar, pri: true }, { r: 'Fechar', f: fecharOp }]);
+    }
+  };
+  tentar();
+}
+const opGravar = () => ({ overwrite: $('#chk-substituir').checked });
+function gravarLista() {
+  const norms = lista.map(normDe), total = totalBytes(norms);
+  if (!$('#chk-conferir').checked) { operar({ titulo: 'Gravar etiqueta', acao: s => nfc.gravar(norms, opGravar(), s), sucesso: () => `${plural(norms.length, 'registro gravado', 'registros gravados')}, ${total} bytes.`, repetir: 'Gravar em outra etiqueta' }); return; }
+  operar({ titulo: 'Gravar e conferir', acao: (s, fase) => nfc.gravarConferir(norms, opGravar(), s, fase),
+    falhou: res => !res.ok,
+    sucesso: res => res.ok ? `Gravado e conferido: ${plural(norms.length, 'registro', 'registros')}, ${total} bytes. O conteúdo lido é igual ao enviado.` : 'A gravação terminou, mas o conteúdo lido é diferente do enviado. Veja o que ficou na etiqueta e grave de novo.',
+    depois: res => registrarLeitura(res.lido),
+    seguir: { r: 'Ver conteúdo lido', f: () => { fecharOp(); location.hash = 'ler'; } },
+    repetir: 'Gravar em outra etiqueta' });
+}
+function registrarLeitura(res) {
+  ultima = { serial: res.serial, registros: res.registros, quando: Date.now() };
+  historico.unshift(ultima); historico = historico.slice(0, 15); guarda.por(CH.historico, historico);
+  desenharLeitura(); desenharSalvos();
+}
+function lerEtiqueta() {
+  operar({ titulo: 'Ler etiqueta', acao: s => nfc.ler(s), fechar: true, depois: res => { registrarLeitura(res); if (location.hash !== '#ler') location.hash = 'ler'; } });
+}
+function copiarEtiqueta() {
+  let copias = 0;
+  operar({ titulo: 'Copiar etiqueta', espera: 'Primeiro a etiqueta de origem.', acao: s => nfc.ler(s),
+    sucesso: res => res.registros.length ? `Origem lida: ${plural(res.registros.length, 'registro', 'registros')}, ${totalBytes(res.registros)} bytes. Afaste a origem e toque em Gravar no destino.` : 'A etiqueta de origem está vazia. Não há o que copiar.',
+    depois: res => { copiarEtiqueta.origem = res.registros; },
+    seguir: { r: 'Gravar no destino', f: () => {
+      const norms = copiarEtiqueta.origem || [];
+      if (!norms.length) { fecharOp(); return; }
+      operar({ titulo: 'Copiar etiqueta', espera: 'Agora a etiqueta de destino.', acao: s => nfc.gravar(norms, { overwrite: true }, s), sucesso: () => `${plural(++copias, 'cópia gravada', 'cópias gravadas')}.`, repetir: 'Gravar outra cópia' });
+    } } });
+}
+const apagarEtiqueta = () => operar({ titulo: 'Apagar etiqueta', acao: s => nfc.gravar([{ recordType: 'empty' }], { overwrite: true }, s), sucesso: () => 'Etiqueta apagada.', repetir: 'Apagar outra etiqueta' });
+const bloquearEtiqueta = () => operar({ titulo: 'Bloquear etiqueta', acao: async s => nfc.bloquear(s), sucesso: () => 'Etiqueta bloqueada. Agora ela é somente leitura.' });
+
+/* ---------- Eventos ---------- */
+const ACOES = {
+  novo: folhaTipos,
+  form: el => folhaForm(el.dataset.kind),
+  editar: el => folhaForm(lista[+el.dataset.i].kind, +el.dataset.i),
+  remover: el => { lista.splice(+el.dataset.i, 1); salvarLista(); desenharLista(); },
+  subir: el => { const i = +el.dataset.i; if (i > 0) { [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]]; salvarLista(); desenharLista(); } },
+  descer: el => { const i = +el.dataset.i; if (i < lista.length - 1) { [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]]; salvarLista(); desenharLista(); } },
+  limpar: () => { lista = []; salvarLista(); desenharLista(); },
+  gravar: gravarLista,
+  'salvar-perfil': folhaPerfil,
+  ler: lerEtiqueta,
+  'copiar-texto': el => { const d = descrever(ultima.registros[+el.dataset.i]); navigator.clipboard.writeText(d.copia || '').then(() => avisar('Copiado.'), () => avisar('O navegador não deixou copiar.')); },
+  'usar-leitura': () => { lista = ultima.registros.map(n => ({ uid: novoId(), kind: 'bruto', norm: n })); salvarLista(); desenharLista(); location.hash = 'gravar'; avisar('Conteúdo levado para Gravar.'); },
+  copiar: copiarEtiqueta,
+  apagar: apagarEtiqueta,
+  bloquear: folhaBloquear,
+  'confirmar-bloqueio': () => { fecharFolha(); bloquearEtiqueta(); },
+  'fechar-folha': fecharFolha,
+  op: el => { const b = acoesOp[+el.dataset.i]; if (b) b.f(); },
+  'abrir-perfil': el => { lista = perfis[+el.dataset.i].itens.map(it => Object.assign({}, JSON.parse(JSON.stringify(it)), { uid: novoId() })); salvarLista(); desenharLista(); location.hash = 'gravar'; avisar('Perfil carregado.'); },
+  'apagar-perfil': el => { perfis.splice(+el.dataset.i, 1); guarda.por(CH.perfis, perfis); desenharSalvos(); },
+  'abrir-leitura': el => { ultima = historico[+el.dataset.i]; desenharLeitura(); location.hash = 'ler'; },
+  'limpar-historico': () => { historico = []; guarda.por(CH.historico, historico); desenharSalvos(); }
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-acao]');
+  if (el && !el.disabled && ACOES[el.dataset.acao]) ACOES[el.dataset.acao](el);
+  else if (ev.target.id === 'veu-folha') fecharFolha();
+});
+document.addEventListener('submit', ev => {
+  ev.preventDefault();
+  if (ev.target.id === 'form-reg') enviarForm(ev.target);
+  else if (ev.target.id === 'form-perfil') {
+    const nome = ev.target.elements.nome.value.trim();
+    if (!nome) { const e = $('#form-erro'); e.textContent = 'Dê um nome ao perfil.'; e.hidden = false; return; }
+    perfis.unshift({ id: novoId(), nome, quando: Date.now(), itens: lista.map(it => { const c = JSON.parse(JSON.stringify(it)); delete c.exemplo; return c; }) });
+    guarda.por(CH.perfis, perfis); desenharSalvos(); fecharFolha(); avisar('Perfil salvo.');
+  }
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (!$('#veu-folha').hidden) fecharFolha(); else if (!$('#veu-op').hidden) fecharOp(); } });
+window.addEventListener('hashchange', mostrarVista);
+
+/* ---------- Início ---------- */
+const st = $('#nfc-status');
+st.textContent = temNfc ? 'NFC pronto' : 'Demonstração';
+st.className = 'pilula ' + (temNfc ? 'ok' : 'demo');
+if (!temNfc) { const a = $('#aviso'); a.innerHTML = '<b>Modo demonstração.</b> ' + esc(motivoDemo) + ' Enquanto isso, os botões simulam uma etiqueta virtual.'; a.hidden = false; }
+desenharLista(); desenharSalvos(); mostrarVista();
+})();
+</script>
+</body>
+</html>
