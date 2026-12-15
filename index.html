@@ -72,6 +72,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
 <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
 <symbol id="i-regua" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2"/></symbol>
+<symbol id="i-planilha" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
+<symbol id="i-modelo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
 <symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
 </svg>
 
@@ -149,6 +152,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
     </div>
     <div class="fila" style="margin-top:10px">
       <button class="btn" type="button" data-acao="novo"><svg class="ic"><use href="#i-mais"/></svg>Adicionar registro</button>
+      <button class="btn" type="button" data-acao="modelos"><svg class="ic"><use href="#i-modelo"/></svg>Modelos prontos</button>
       <button class="btn" type="button" data-acao="limpar" id="btn-limpar">Limpar lista</button>
     </div>
   </div>
@@ -161,6 +165,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
   <label class="opcao" for="chk-conferir"><input type="checkbox" id="chk-conferir" checked><span>Ler a etiqueta depois de gravar e conferir o conteúdo</span></label>
   <button class="btn pri largo" type="button" data-acao="gravar" id="btn-gravar"><svg class="ic"><use href="#i-gravar"/></svg>Gravar na etiqueta</button>
   <button class="btn largo" type="button" data-acao="gravar-serie" id="btn-serie"><svg class="ic"><use href="#i-infinito"/></svg>Gravar em série (várias etiquetas)</button>
+  <button class="btn largo" type="button" data-acao="planilha" id="btn-abrir-planilha"><svg class="ic"><use href="#i-planilha"/></svg>Gravar com planilha (dados variáveis)</button>
   <button class="btn largo" type="button" data-acao="salvar-perfil" id="btn-salvar"><svg class="ic"><use href="#i-salvos"/></svg>Salvar esta lista como perfil</button>
 </section>
 
@@ -175,8 +180,15 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
   <div class="cartao painel-ler">
     <svg class="grande" aria-hidden="true"><use href="#i-bobina"/></svg>
     <button class="btn pri largo" type="button" data-acao="ler"><svg class="ic"><use href="#i-ler"/></svg>Ler etiqueta</button>
+    <button class="btn largo" type="button" data-acao="ler-serie"><svg class="ic"><use href="#i-infinito"/></svg>Leitura em série (inventário)</button>
   </div>
   <div class="cartao" id="leitura"><h2>Última leitura</h2><p class="vazio">Nenhuma leitura ainda. Toque em Ler etiqueta e encoste a etiqueta na traseira do celular.</p></div>
+  <div class="cartao">
+    <div class="cab"><h2>Inventário</h2><small id="inv-conta">0 etiquetas</small></div>
+    <div class="campo"><label for="f-usb">Leitor USB que digita o código</label><input id="f-usb" type="text" autocomplete="off" autocapitalize="off" placeholder="Clique aqui e passe a etiqueta no leitor"><span class="dica">Serve para leitores USB do tipo teclado, no computador ou no celular com adaptador. Cada código lido entra na lista.</span></div>
+    <div id="inv-lista"><p class="vazio">Use a leitura em série ou um leitor USB para montar a lista de etiquetas.</p></div>
+    <div class="fila" style="margin-top:10px"><button class="btn" type="button" data-acao="exportar-inventario" id="btn-inv-exp"><svg class="ic"><use href="#i-baixar"/></svg>Exportar CSV</button><button class="btn" type="button" data-acao="limpar-inventario" id="btn-inv-limpar">Limpar inventário</button></div>
+  </div>
 </section>
 
 <style>
@@ -250,6 +262,11 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 @keyframes pulso{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:1;transform:scale(1)}}
 .op p{font-size:15px;max-width:38ch}
 .op .pilha{display:flex;flex-direction:column;gap:8px;width:100%}
+.qr{background:#fff;padding:12px;border-radius:12px;width:100%;max-width:280px;margin:0 auto}
+.qr svg{display:block;width:100%;height:auto}
+.lista-modelos{display:flex;flex-direction:column;gap:8px}
+.lista-modelos .tipo-btn{flex-direction:row;align-items:center;gap:12px;font-size:15px}
+.lista-modelos small{display:block;font:400 12.5px/1.3 var(--body);color:var(--muted);margin-top:2px}
 .toast{position:fixed;z-index:30;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;max-width:90%;text-align:center}
 </style>
 <div class="veu" id="veu-folha" hidden><div class="folha" id="folha" role="dialog" aria-modal="true"></div></div>
@@ -260,6 +277,8 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
   <div class="pilha" id="op-btns"></div>
 </div></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="arq-qr" accept="image/*" capture="environment" hidden>
+<script src="qrcode.js"></script>
 
 <script>
 (() => {
@@ -498,7 +517,7 @@ function identificar(serial, registros) {
   if (med) { r.medido = true; r.modelo = (b.length === 7 && b[0] === 0x04 ? med.nome : 'capacidade de ' + med.nome) + ' · ' + med.max + ' úteis'; }
   return r;
 }
-const normDe = item => item.kind === 'bruto' ? item.norm : TIPOS[item.kind].norm(item.f);
+const normDe = item => { if (item.kind === 'bruto') return item.norm; try { return TIPOS[item.kind].norm(item.f); } catch (_) { return { recordType: 'text', lang: 'pt', text: '(dados variáveis)' }; } };
 const canon = l => JSON.stringify(l.filter(n => n.recordType !== 'empty').map(n => [n.recordType, (n.mediaType || '').toLowerCase(), n.text || '', n.hex || '']));
 const igual = (a, b) => canon(a) === canon(b);
 const totalBytes = norms => norms.reduce((s, n) => s + tamanho(n), 0);
@@ -528,8 +547,17 @@ const nfcDemo = {
       escrever: async norms => { await pausa(500, s); if (virtual.bloqueada) throw erroNfc('NotAllowedError'); if (totalBytes(norms) > 492) throw erroNfc('NetworkError'); virtual.registros = JSON.parse(JSON.stringify(norms.filter(n => n.recordType !== 'empty'))); }
     };
   },
-  async serie(norms, s, aCada) {
-    for (;;) { await pausa(1600, s); if (virtual.bloqueada) aCada(erroNfc('NotAllowedError')); else { virtual.registros = JSON.parse(JSON.stringify(norms)); aCada(null); } }
+  async serie(s, h) {
+    for (let k = 1; !h.fim(); k++) {
+      await pausa(1500, s);
+      const serial = '04:' + [k & 255, 0x2b, 0x6a, 0x5c, 0x71, 0x80].map(x => x.toString(16).padStart(2, '0')).join(':'), norms = h.norms(serial);
+      if (!norms) break;
+      if (virtual.bloqueada) h.feito(serial, erroNfc('NotAllowedError')); else { virtual.registros = JSON.parse(JSON.stringify(norms)); h.feito(serial, null); }
+    }
+  },
+  async inventario(s, aCada) {
+    const exemplos = [[{ recordType: 'url', text: 'https://exemplo.com.br/item/1' }], [], [{ recordType: 'text', lang: 'pt', text: 'Sala 2' }], [{ recordType: 'url', text: 'https://wa.me/5500900000000' }]];
+    for (let k = 0; ; k++) { await pausa(1100, s); aCada({ serial: '04:' + [(k % 5) + 16, 0x2b, 0x6a, 0x5c, 0x71, 0x80].map(x => x.toString(16)).join(':'), registros: exemplos[k % exemplos.length] }); }
   },
   async bloquear(s) { await pausa(1300, s); virtual.bloqueada = true; }
 };
@@ -580,20 +608,32 @@ const nfcReal = {
       escrever: norms => r.write({ records: norms.map(paraGravar) }, { overwrite: true, signal: s })
     };
   },
-  /* Grava a mesma lista em cada etiqueta aproximada, até cancelar. A mesma etiqueta não é regravada duas vezes seguidas. */
-  async serie(norms, s, aCada) {
-    const r = new NDEFReader(), records = norms.map(paraGravar);
-    let ultimoSerial = null, ultimoT = -1e9, ocupado = false;
+  /* Grava em cada etiqueta aproximada o que h.norms(série) devolver, até h.fim() ou cancelar. A mesma etiqueta não é regravada duas vezes seguidas. */
+  async serie(s, h) {
+    const r = new NDEFReader();
+    let ultimoSerial = null, ultimoT = -1e9, ocupado = false, terminar;
+    const acabou = new Promise(ok => { terminar = ok; });
     const cancelado = new Promise((_, falha) => s.addEventListener('abort', () => falha(new DOMException('Cancelado', 'AbortError')), { once: true }));
+    cancelado.catch(() => {});
     r.addEventListener('reading', async ev => {
       const serial = ev.serialNumber || '';
-      if (ocupado || s.aborted) return;
+      if (ocupado || s.aborted || h.fim()) return;
       if (serial ? serial === ultimoSerial : performance.now() - ultimoT < 2500) return;
+      const norms = h.norms(serial);
+      if (!norms) { terminar(); return; }
       ocupado = true;
-      try { await r.write({ records }, { overwrite: true, signal: s }); ultimoSerial = serial; ultimoT = performance.now(); aCada(null); }
-      catch (e) { if (!e || e.name !== 'AbortError') aCada(e); }
+      try { await r.write({ records: norms.map(paraGravar) }, { overwrite: true, signal: s }); ultimoSerial = serial; ultimoT = performance.now(); h.feito(serial, null); }
+      catch (e) { if (!e || e.name !== 'AbortError') h.feito(serial, e); }
       finally { ocupado = false; }
+      if (h.fim()) terminar();
     });
+    await r.scan({ signal: s });
+    return Promise.race([acabou, cancelado]);
+  },
+  async inventario(s, aCada) {
+    const r = new NDEFReader();
+    const cancelado = new Promise((_, falha) => s.addEventListener('abort', () => falha(new DOMException('Cancelado', 'AbortError')), { once: true }));
+    r.addEventListener('reading', ev => { if (!s.aborted) aCada({ serial: ev.serialNumber || '', registros: Array.from(ev.message.records).map(deNdef) }); });
     await r.scan({ signal: s });
     return cancelado;
   },
@@ -631,15 +671,16 @@ const salvarLista = () => guarda.por(CH.rascunho, lista);
 /* ---------- Telas ---------- */
 function linhaRegistro(n, extra) {
   const d = descrever(n);
-  return `<div class="reg${extra && extra.larga ? ' larga' : ''}"><span class="selo">${ic(d.icone)}</span><div><div class="tipo">${esc(d.tipo)}${extra && extra.exemplo ? ' <span class="etq">exemplo</span>' : ''}</div><div class="tit">${esc(d.tit.length > 180 ? d.tit.slice(0, 180) + '…' : d.tit)}</div><div class="det">${d.sub ? esc(d.sub) + ' · ' : ''}${plural(tamanho(n), 'byte', 'bytes')}</div></div><div class="acoes">${extra ? extra.acoes(d) : ''}</div></div>`;
+  return `<div class="reg${extra && extra.larga ? ' larga' : ''}"><span class="selo">${ic(d.icone)}</span><div><div class="tipo">${esc(d.tipo)}${extra && extra.exemplo ? ' <span class="etq">exemplo</span>' : ''}${extra && extra.variavel ? ' <span class="etq">variável</span>' : ''}</div><div class="tit">${esc(d.tit.length > 180 ? d.tit.slice(0, 180) + '…' : d.tit)}</div><div class="det">${d.sub ? esc(d.sub) + ' · ' : ''}${plural(tamanho(n), 'byte', 'bytes')}</div></div><div class="acoes">${extra ? extra.acoes(d) : ''}</div></div>`;
 }
 function desenharLista() {
   const el = $('#lista');
   if (!lista.length) el.innerHTML = '<p class="vazio">Lista vazia. Adicione um registro para gravar.</p>';
-  else el.innerHTML = lista.map((it, i) => linhaRegistro(normDe(it), { exemplo: it.exemplo, larga: true, acoes: () =>
+  else el.innerHTML = lista.map((it, i) => linhaRegistro(normDe(it), { exemplo: it.exemplo, variavel: temVariavel(it), larga: true, acoes: () =>
     `<button class="ico-btn" type="button" data-acao="subir" data-i="${i}" aria-label="Mover para cima" ${i === 0 ? 'disabled' : ''}>${ic('cima')}</button>` +
     `<button class="ico-btn" type="button" data-acao="descer" data-i="${i}" aria-label="Mover para baixo" ${i === lista.length - 1 ? 'disabled' : ''}>${ic('baixo')}</button>` +
     (it.kind === 'bruto' ? '' : `<button class="ico-btn" type="button" data-acao="editar" data-i="${i}" aria-label="Editar">${ic('gravar')}</button>`) +
+    (qrDe(normDe(it)) && !temVariavel(it) ? `<button class="ico-btn" type="button" data-acao="qr-lista" data-i="${i}" aria-label="Mostrar QR Code">${ic('qr')}</button>` : '') +
     `<button class="ico-btn" type="button" data-acao="remover" data-i="${i}" aria-label="Remover">${ic('lixo')}</button>` })).join('');
   const total = totalBytes(lista.map(normDe));
   $('#conta-reg').textContent = plural(lista.length, 'registro', 'registros');
@@ -648,7 +689,7 @@ function desenharLista() {
   const nivel = $('#nivel');
   nivel.style.width = Math.min(100, total / 868 * 100).toFixed(1) + '%';
   nivel.classList.toggle('cheio', total > 868);
-  $('#btn-gravar').disabled = $('#btn-serie').disabled = $('#btn-salvar').disabled = $('#btn-limpar').disabled = !lista.length;
+  $('#btn-gravar').disabled = $('#btn-serie').disabled = $('#btn-abrir-planilha').disabled = $('#btn-salvar').disabled = $('#btn-limpar').disabled = !lista.length;
 }
 function desenharLeitura() {
   const el = $('#leitura');
@@ -659,6 +700,7 @@ function desenharLeitura() {
     <p class="dica" style="margin-bottom:8px">${id.medido ? 'O modelo vem do teste de memória feito nesta etiqueta. Tipo e fabricante são estimados pelo número de série.' : 'Tipo, modelo e fabricante são estimados pelo número de série e pelo espaço usado. Para confirmar o modelo, use Medir memória em Ferramentas.'}</p>` +
     (ultima.registros.length ? ultima.registros.map((n, i) => linhaRegistro(n, { acoes: d =>
       (d.href ? `<a class="ico-btn" href="${esc(d.href)}" target="_blank" rel="noopener" aria-label="Abrir">${ic('abrir')}</a>` : '') +
+      (qrDe(n) ? `<button class="ico-btn" type="button" data-acao="qr-leitura" data-i="${i}" aria-label="Mostrar QR Code">${ic('qr')}</button>` : '') +
       (d.copia ? `<button class="ico-btn" type="button" data-acao="copiar-texto" data-i="${i}" aria-label="Copiar conteúdo">${ic('copiar')}</button>` : '') })).join('')
       + `<button class="btn largo" type="button" data-acao="usar-leitura" style="margin-top:10px">${ic('gravar')}Usar este conteúdo em Gravar</button>`
       : '<p class="vazio">Etiqueta vazia, pronta para gravar.</p>');
@@ -686,7 +728,7 @@ const topoFolha = tit => `<div class="folha-topo"><h2 id="folha-tit">${esc(tit)}
 function abrirFolha(html) { const f = $('#folha'); f.innerHTML = html; f.setAttribute('aria-labelledby', 'folha-tit'); $('#veu-folha').hidden = false; f.scrollTop = 0; const alvo = f.querySelector('input,textarea,select,.tipo-btn'); if (alvo) alvo.focus(); }
 function fecharFolha() { $('#veu-folha').hidden = true; $('#folha').innerHTML = ''; }
 function folhaTipos() {
-  abrirFolha(topoFolha('Novo registro') + GRUPOS.map(g => `<h3 class="grupo-tit">${esc(g[0])}</h3><div class="grade-tipos">` + g[1].map(k => `<button class="tipo-btn" type="button" data-acao="form" data-kind="${k}">${ic(TIPOS[k].icone)}${esc(TIPOS[k].nome)}</button>`).join('') + '</div>').join(''));
+  abrirFolha(topoFolha('Novo registro') + `<button class="btn largo" type="button" data-acao="ler-qr">${ic('qr')}Converter QR Code em registro</button>` + GRUPOS.map(g => `<h3 class="grupo-tit">${esc(g[0])}</h3><div class="grade-tipos">` + g[1].map(k => `<button class="tipo-btn" type="button" data-acao="form" data-kind="${k}">${ic(TIPOS[k].icone)}${esc(TIPOS[k].nome)}</button>`).join('') + '</div>').join(''));
 }
 function folhaForm(kind, indice) {
   const T = TIPOS[kind], atual = indice != null ? lista[indice].f : {};
@@ -706,7 +748,7 @@ function enviarForm(form) {
   let erro = '';
   const falta = T.campos.find(c => c.ob && !String(f[c.k]).trim());
   if (falta) erro = 'Preencha o campo ' + falta.r.replace(/ \(.*\)$/, '') + '.';
-  else if (T.valida) erro = T.valida(f);
+  else if (T.valida && !Object.values(f).some(v => TEM_VAR.test(v))) erro = T.valida(f);
   if (erro) { const e = $('#form-erro'); e.textContent = erro; e.hidden = false; return; }
   if (form.dataset.i !== '') { const it = lista[+form.dataset.i]; it.f = f; delete it.exemplo; }
   else lista.push({ uid: novoId(), kind, f });
@@ -757,6 +799,7 @@ function operar(o) {
 }
 const opGravar = () => ({ overwrite: $('#chk-substituir').checked });
 function gravarLista() {
+  if (lista.some(temVariavel)) { avisar('A lista tem variáveis. Use Gravar em série ou Gravar com planilha.'); return; }
   const norms = lista.map(normDe), total = totalBytes(norms);
   if (!$('#chk-conferir').checked) { operar({ titulo: 'Gravar etiqueta', acao: s => nfc.gravar(norms, opGravar(), s), sucesso: () => `${plural(norms.length, 'registro gravado', 'registros gravados')}, ${total} bytes.`, repetir: 'Gravar em outra etiqueta' }); return; }
   operar({ titulo: 'Gravar e conferir', acao: (s, fase) => nfc.gravarConferir(norms, opGravar(), s, fase),
@@ -785,23 +828,12 @@ function copiarEtiqueta() {
       operar({ titulo: 'Copiar etiqueta', espera: 'Agora a etiqueta de destino.', acao: s => nfc.gravar(norms, { overwrite: true }, s), sucesso: () => `${plural(++copias, 'cópia gravada', 'cópias gravadas')}.`, repetir: 'Gravar outra cópia' });
     } } });
 }
-function gravarEmSerie(norms, titulo) {
-  let n = 0;
-  const parar = () => { fecharOp(); avisar(n ? plural(n, 'etiqueta gravada', 'etiquetas gravadas') + '.' : 'Nenhuma etiqueta gravada.'); };
-  operar({ titulo, sucesso: () => '', acao: (s, fase) => {
-    fase('Aproxime as etiquetas, uma de cada vez. ' + dicaEspera, 'Parar', parar);
-    return nfc.serie(norms, s, e => {
-      if (!e) { n++; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {} }
-      fase(e ? mensagemErro(e) + ' Aproxime outra etiqueta.' : `${plural(n, 'etiqueta gravada', 'etiquetas gravadas')}. Aproxime a próxima.`, 'Parar', parar);
-    });
-  } });
-}
 function copiaInfinita() {
   let origem = [];
   operar({ titulo: 'Cópia infinita', espera: 'Primeiro a etiqueta de origem.', acao: s => nfc.ler(s),
     sucesso: res => res.registros.length ? `Origem lida: ${plural(res.registros.length, 'registro', 'registros')}, ${totalBytes(res.registros)} bytes. Afaste a origem antes de começar.` : 'A etiqueta de origem está vazia. Não há o que copiar.',
     depois: res => { origem = res.registros; },
-    seguir: { r: 'Começar a gravar cópias', f: () => { if (!origem.length) { fecharOp(); return; } gravarEmSerie(origem, 'Cópia infinita'); } } });
+    seguir: { r: 'Começar a gravar cópias', f: () => { if (!origem.length) { fecharOp(); return; } gravarEmSerie('Cópia infinita', null, origem); } } });
 }
 /* Teste de memória: grava blocos de teste de tamanhos entre as capacidades conhecidas e regrava o conteúdo original.
    Uma falha só vale como "não coube" depois de repetida em um novo encosto, para não confundir com etiqueta que se mexeu. */
@@ -851,15 +883,190 @@ function medirEtiqueta() {
 function folhaMedir() {
   abrirFolha(topoFolha('Medir memória') + `<p>O teste grava dados temporários na etiqueta e, no fim, regrava o conteúdo que estava nela. Leva alguns segundos e pode pedir para afastar e encostar de novo.</p><p class="dica">Antes de começar, o conteúdo atual é guardado em Salvos, Leituras recentes. Se o teste for interrompido, você recupera por lá. Etiquetas bloqueadas não são alteradas.</p><button class="btn pri largo" type="button" data-acao="confirmar-medir">${ic('regua')}Começar o teste</button><button class="btn largo" type="button" data-acao="fechar-folha">Cancelar</button>`);
 }
-function exportarPerfis() {
-  if (!perfis.length) { avisar('Não há perfis para exportar.'); return; }
-  const json = JSON.stringify({ app: 'tagconecta', versao: 1, perfis }, null, 2);
-  if (emQuadro) { navigator.clipboard.writeText(json).then(() => avisar('Perfis copiados como JSON. Cole em um arquivo para guardar.'), () => avisar('O navegador não deixou copiar.')); return; }
+/* ---------- Dados variáveis: {coluna} da planilha, {uid} da etiqueta e {n} do contador ---------- */
+const TEM_VAR = /\{[^{}\s][^{}]*\}/;
+const temVariavel = it => it.kind !== 'bruto' && Object.values(it.f).some(v => typeof v === 'string' && TEM_VAR.test(v));
+function aplicarVars(item, vars) {
+  if (item.kind === 'bruto') return item;
+  const f = {};
+  Object.keys(item.f).forEach(k => { const v = item.f[k]; f[k] = typeof v === 'string' ? v.replace(/\{([^{}]+)\}/g, (t, nome) => { const c = nome.trim().toLowerCase(); return c in vars ? vars[c] : t; }) : v; });
+  return { kind: item.kind, f };
+}
+function normsPara(vars) {
+  const norms = [];
+  for (const it of lista) {
+    const a = aplicarVars(it, vars);
+    if (a.kind !== 'bruto') {
+      const T = TIPOS[a.kind], falta = T.campos.find(c => c.ob && !String(a.f[c.k] || '').trim());
+      const sobra = Object.values(a.f).find(v => typeof v === 'string' && TEM_VAR.test(v));
+      const erro = falta ? 'campo ' + falta.r + ' vazio' : sobra ? 'variável sem valor em ' + sobra.match(TEM_VAR)[0] : (T.valida ? T.valida(a.f) : '');
+      if (erro) return { erro: T.nome + ': ' + erro };
+    }
+    norms.push(normDe(a));
+  }
+  return { norms };
+}
+const varsDaEtiqueta = (serial, n) => ({ uid: String(serial || '').replace(/[^0-9a-f]/gi, '').toUpperCase(), serial: serial || '', n: String(n) });
+const variaveisUsadas = () => { const u = new Set(); lista.forEach(it => { if (it.kind !== 'bruto') Object.values(it.f).forEach(v => { if (typeof v === 'string') (v.match(/\{([^{}]+)\}/g) || []).forEach(m => u.add(m.slice(1, -1).trim().toLowerCase())); }); }); return Array.from(u); };
+function lerCsv(texto) {
+  texto = String(texto || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const primeira = texto.split('\n')[0] || '';
+  const sep = [';', '\t', ','].map(c => [c, primeira.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const linhas = []; let campo = '', linha = [], aspas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (aspas) { if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else aspas = false; } else campo += c; }
+    else if (c === '"' && campo === '') aspas = true;
+    else if (c === sep) { linha.push(campo); campo = ''; }
+    else if (c === '\n') { linha.push(campo); linhas.push(linha); linha = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+  const validas = linhas.filter(l => l.some(x => x.trim() !== ''));
+  if (validas.length < 2) return { colunas: [], linhas: [] };
+  const colunas = validas[0].map(x => x.trim().toLowerCase());
+  return { colunas: colunas.filter(Boolean), linhas: validas.slice(1).map(l => { const o = {}; colunas.forEach((c, i) => { if (c) o[c] = (l[i] || '').trim(); }); return o; }) };
+}
+const paraCsv = (cab, linhas) => '\uFEFF' + [cab].concat(linhas).map(l => l.map(v => { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
+function entregarArquivo(nome, texto, tipo) {
+  if (emQuadro) { navigator.clipboard.writeText(texto).then(() => avisar('Conteúdo copiado. Cole em um arquivo ' + nome.split('.').pop().toUpperCase() + ' para guardar.'), () => avisar('O navegador não deixou copiar.')); return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  a.download = 'tagconecta-perfis.json';
+  a.href = URL.createObjectURL(new Blob([texto], { type: tipo }));
+  a.download = nome;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const vibrar = () => { try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {} };
+
+/* Gravação em série. dados = planilha {colunas, linhas} (uma linha por etiqueta); fixos = registros prontos (cópia). */
+let relatorio = null, planilha = null;
+function gravarEmSerie(titulo, dados, fixos) {
+  if (!fixos && !dados) { const pre = normsPara(varsDaEtiqueta('04:00:00:00:00:00:00', 1)); if (pre.erro) { avisar(pre.erro + '. Para variáveis de planilha, use Gravar com planilha.'); return; } }
+  let n = 0, i = 0, falhas = 0, fase = () => {};
+  const total = dados ? dados.linhas.length : 0, linhasRel = [];
+  const cab = ['linha', 'serie', 'resultado', 'quando'].concat(dados ? dados.colunas : []);
+  const anotar = (serial, res) => linhasRel.push([i + 1, serial || '', res, new Date().toLocaleString('pt-BR')].concat(dados ? dados.colunas.map(c => dados.linhas[i][c] || '') : []));
+  const h = {
+    fim: () => !!dados && i >= total,
+    norms: serial => {
+      if (fixos) return fixos;
+      for (;;) {
+        if (dados && i >= total) return null;
+        const r = normsPara(Object.assign({}, dados ? dados.linhas[i] : {}, varsDaEtiqueta(serial, i + 1)));
+        if (!r.erro) return r.norms;
+        if (!dados) return null;
+        anotar('', 'dados inválidos: ' + r.erro); falhas++; i++;
+      }
+    },
+    feito: (serial, e) => {
+      if (e) { fase(mensagemErro(e) + ' Aproxime outra etiqueta.'); return; }
+      anotar(serial, 'gravada'); n++; i++; vibrar();
+      fase(dados ? `${n} de ${total} gravadas.` + (i < total ? ` Aproxime a etiqueta da linha ${i + 1}.` : '') : `${plural(n, 'etiqueta gravada', 'etiquetas gravadas')}. Aproxime a próxima.`);
+    }
+  };
+  const encerrar = () => { relatorio = { titulo, cab, linhas: linhasRel, n, falhas, total }; folhaRelatorio(); };
+  operar({ titulo, fechar: true, depois: encerrar,
+    acao: (s, f) => { fase = t => f(t, 'Parar', () => { fecharOp(); encerrar(); }); fase((dados ? `Aproxime a etiqueta da linha 1 de ${total}. ` : 'Aproxime as etiquetas, uma de cada vez. ') + dicaEspera); return nfc.serie(s, h); } });
+}
+function folhaRelatorio() {
+  const r = relatorio; if (!r) return;
+  const ult = r.linhas.slice(-5).reverse().map(l => `<div class="reg"><span class="selo">${ic(l[2] === 'gravada' ? 'gravar' : 'vazio')}</span><div><div class="tit">Linha ${esc(l[0])} · ${esc(l[2])}</div><div class="det">${esc(l[1] || 'sem série')} · ${esc(l[3])}</div></div><div class="acoes"></div></div>`).join('');
+  abrirFolha(topoFolha('Resultado') + `<p><b>${plural(r.n, 'etiqueta gravada', 'etiquetas gravadas')}</b>${r.total ? ' de ' + r.total : ''}${r.falhas ? ` · ${plural(r.falhas, 'linha com dados inválidos', 'linhas com dados inválidos')}` : ''}.</p>${ult ? '<div>' + ult + '</div>' : ''}<button class="btn pri largo" type="button" data-acao="exportar-relatorio" ${r.linhas.length ? '' : 'disabled'}>${ic('baixar')}Exportar relatório (CSV)</button><button class="btn largo" type="button" data-acao="fechar-folha">Fechar</button>`);
+}
+function folhaPlanilha() {
+  const usadas = variaveisUsadas();
+  abrirFolha(topoFolha('Gravar com planilha') + `<p>Cada etiqueta recebe uma linha da planilha. Nos campos dos registros, escreva o nome da coluna entre chaves, como <b>{nome}</b> ou <b>{codigo}</b>. Também valem <b>{uid}</b> (número de série da etiqueta) e <b>{n}</b> (contador).</p>
+    <p class="dica">${usadas.length ? 'Variáveis na sua lista: ' + usadas.map(v => '{' + esc(v) + '}').join(', ') + '.' : 'Sua lista ainda não tem variáveis. Edite um registro e use {coluna} onde o dado muda.'}</p>
+    <button class="btn largo" type="button" data-acao="escolher-csv">${ic('enviar')}Escolher arquivo CSV</button><input type="file" id="arq-csv" accept=".csv,text/csv,text/plain" hidden>
+    <div class="campo"><label for="f-csv">Ou cole as linhas aqui, com os nomes das colunas na primeira linha</label><textarea id="f-csv" placeholder="nome;codigo&#10;Maria;A001&#10;João;A002"></textarea></div>
+    <p class="dica" id="csv-info" aria-live="polite"></p>
+    <button class="btn pri largo" type="button" data-acao="comecar-planilha" id="btn-planilha" disabled>Começar a gravar</button>`);
+}
+function analisarPlanilha(texto) {
+  planilha = lerCsv(texto);
+  const info = $('#csv-info'), btn = $('#btn-planilha'); if (!info) return;
+  const faltam = variaveisUsadas().filter(v => !['uid', 'serial', 'n'].includes(v) && !planilha.colunas.includes(v));
+  info.textContent = planilha.linhas.length ? `${plural(planilha.linhas.length, 'linha', 'linhas')} · colunas: ${planilha.colunas.join(', ')}` + (faltam.length ? ` · falta coluna para ${faltam.map(v => '{' + v + '}').join(', ')}` : '') : 'Nenhuma linha encontrada. A primeira linha precisa ter os nomes das colunas.';
+  btn.disabled = !planilha.linhas.length || !!faltam.length;
+  btn.textContent = planilha.linhas.length ? 'Começar a gravar ' + plural(planilha.linhas.length, 'etiqueta', 'etiquetas') : 'Começar a gravar';
+}
+
+/* ---------- Inventário ---------- */
+let inventario = guarda.ler('tagconecta.inventario', []);
+function somarInventario(serial, registros, origem) {
+  const chave = serial || '(sem série)', e = inventario.find(x => x.serial === chave);
+  if (e) { e.vezes++; e.quando = Date.now(); return false; }
+  const d = registros && registros[0] ? descrever(registros[0]) : null;
+  inventario.unshift({ serial: chave, tipo: origem === 'usb' ? 'Leitor USB' : identificar(serial, registros).tipo, registros: registros ? registros.length : '', bytes: registros ? totalBytes(registros) : '', conteudo: d ? d.tit.slice(0, 120) : '', quando: Date.now(), vezes: 1 });
+  return true;
+}
+function desenharInventario() {
+  guarda.por('tagconecta.inventario', inventario);
+  $('#inv-conta').textContent = plural(inventario.length, 'etiqueta', 'etiquetas');
+  $('#inv-lista').innerHTML = inventario.length ? inventario.slice(0, 40).map(e => `<div class="reg"><span class="selo">${ic(e.tipo === 'Leitor USB' ? 'code' : 'ler')}</span><div><div class="tit">${esc(e.serial)}</div><div class="det">${esc(e.tipo)}${e.conteudo ? ' · ' + esc(e.conteudo) : ''}${e.vezes > 1 ? ' · lida ' + e.vezes + ' vezes' : ''}</div></div><div class="acoes"></div></div>`).join('') + (inventario.length > 40 ? `<p class="vazio">Mais ${inventario.length - 40} no arquivo exportado.</p>` : '')
+    : '<p class="vazio">Use a leitura em série ou um leitor USB para montar a lista de etiquetas.</p>';
+  $('#btn-inv-exp').disabled = $('#btn-inv-limpar').disabled = !inventario.length;
+}
+function lerEmSerie() {
+  let novas = 0, total = 0;
+  operar({ titulo: 'Leitura em série', sucesso: () => '', acao: (s, f) => {
+    const fase = t => f(t, 'Parar', () => { fecharOp(); avisar(plural(novas, 'etiqueta nova', 'etiquetas novas') + ' no inventário.'); });
+    fase('Aproxime as etiquetas, uma de cada vez. ' + dicaEspera);
+    return nfc.inventario(s, t => { total++; if (somarInventario(t.serial, t.registros)) novas++; vibrar(); desenharInventario(); fase(`${plural(novas, 'etiqueta nova', 'etiquetas novas')} em ${plural(total, 'leitura', 'leituras')}. Aproxime a próxima.`); });
+  } });
+}
+
+/* ---------- Modelos prontos ---------- */
+const MODELOS = [
+  { nome: 'Cartão de visita', sub: 'Contato completo e WhatsApp', icone: 'user', itens: [['contato', { nome: 'Seu Nome', empresa: 'Sua Empresa', cargo: '', fone: '(00) 90000-0000', email: 'voce@empresa.com.br', site: '' }], ['whatsapp', { numero: '(00) 90000-0000', msg: 'Olá! Peguei seu contato pela etiqueta.' }]] },
+  { nome: 'Wi-Fi para visitantes', sub: 'Conecta sem digitar a senha', icone: 'wifi', itens: [['wifi', { ssid: 'Visitantes', seg: 'wpa2', senha: 'trocar-a-senha' }]] },
+  { nome: 'Avaliação no Google', sub: 'Abre a tela de avaliar o seu negócio', icone: 'link', itens: [['link', { url: 'https://g.page/r/SEU-CODIGO/review' }]] },
+  { nome: 'Cardápio ou catálogo', sub: 'Link para a página ou PDF', icone: 'arquivo', itens: [['link', { url: 'https://seusite.com.br/cardapio' }]] },
+  { nome: 'WhatsApp do negócio', sub: 'Abre a conversa com mensagem pronta', icone: 'chat', itens: [['whatsapp', { numero: '(00) 90000-0000', msg: 'Olá! Vim pela etiqueta.' }]] },
+  { nome: 'Instagram', sub: 'Abre o seu perfil', icone: 'at', itens: [['social', { rede: 'instagram', usuario: 'seuperfil' }]] },
+  { nome: 'Pix no balcão', sub: 'Código copia e cola como texto', icone: 'coin', itens: [['pix', { codigo: 'Cole aqui o código Pix copia e cola' }]] },
+  { nome: 'Patrimônio numerado', sub: 'Link único por etiqueta, com {uid} e {n}', icone: 'planilha', itens: [['link', { url: 'https://seusite.com.br/item/{uid}' }], ['texto', { texto: 'Patrimônio {n}' }]] }
+];
+function folhaModelos() {
+  abrirFolha(topoFolha('Modelos prontos') + '<p class="dica">O modelo entra na lista com dados de exemplo. Edite cada registro antes de gravar.</p><div class="lista-modelos">' + MODELOS.map((m, i) => `<button class="tipo-btn" type="button" data-acao="usar-modelo" data-i="${i}">${ic(m.icone)}<span>${esc(m.nome)}<small>${esc(m.sub)}</small></span></button>`).join('') + '</div>');
+}
+
+/* ---------- QR Code ---------- */
+const qrEsc = t => String(t || '').replace(/([\\;,:"])/g, '\\$1');
+function qrDe(n) {
+  if (n.recordType === 'text' || n.recordType === 'url' || n.recordType === 'absolute-url') return n.text || '';
+  if (n.recordType === 'mime' && n.mediaType === 'application/vnd.wsc') { const w = lerWifi(deHex(n.hex)); return `WIFI:T:${w.auth === 1 ? 'nopass' : 'WPA'};S:${qrEsc(w.ssid)};${w.senha ? 'P:' + qrEsc(w.senha) + ';' : ''};`; }
+  if (n.recordType === 'mime' && /^text\/(x-)?vcard$/i.test(n.mediaType || '')) return decod(deHex(n.hex));
+  return '';
+}
+function folhaQr(n) {
+  const texto = qrDe(n);
+  if (typeof qrcode !== 'function' || !texto) { avisar('Não dá para gerar QR Code deste registro.'); return; }
+  let svg;
+  try { if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, 'M'); q.addData(texto); q.make(); svg = q.createSvgTag({ scalable: true, margin: 2 }); }
+  catch (_) { avisar('O conteúdo é grande demais para um QR Code.'); return; }
+  abrirFolha(topoFolha('QR Code') + `<div class="qr">${svg}</div><p class="dica" style="text-align:center">${esc(descrever(n).tipo)} · mesmo conteúdo do registro, para quem não tem NFC.</p>`);
+}
+function itemDeTexto(t) {
+  t = String(t || '').trim();
+  let m;
+  if (/^WIFI:/i.test(t)) { const pega = k => { const x = t.match(new RegExp('(?:^WIFI:|;)' + k + ':((?:\\\\.|[^;])*)', 'i')); return x ? x[1].replace(/\\(.)/g, '$1') : ''; }; const tipo = pega('T').toLowerCase(); return { uid: novoId(), kind: 'wifi', f: { ssid: pega('S'), seg: tipo === 'nopass' || !tipo ? 'aberta' : 'wpa2', senha: pega('P') } }; }
+  if (/^BEGIN:VCARD/i.test(t)) return { uid: novoId(), kind: 'bruto', norm: { recordType: 'mime', mediaType: 'text/vcard', hex: paraHex(utf8(t)) } };
+  if (/^https?:\/\//i.test(t)) return { uid: novoId(), kind: 'link', f: { url: t } };
+  if (/^[a-z][a-z0-9+.-]*:\S/i.test(t)) return { uid: novoId(), kind: 'uri', f: { uri: t } };
+  return { uid: novoId(), kind: 'texto', f: { texto: t } };
+}
+async function lerQrDaFoto(arquivo) {
+  if (!('BarcodeDetector' in window)) { avisar('Este navegador não lê QR Code. Use o Chrome do Android.'); return; }
+  try {
+    const achados = await new BarcodeDetector({ formats: ['qr_code'] }).detect(await createImageBitmap(arquivo));
+    if (!achados.length) { avisar('Não achei QR Code na foto. Tente mais perto e com boa luz.'); return; }
+    lista.push(itemDeTexto(achados[0].rawValue)); salvarLista(); desenharLista(); fecharFolha(); avisar('QR Code convertido em registro.');
+  } catch (_) { avisar('Não foi possível ler a foto.'); }
+}
+function exportarPerfis() {
+  if (!perfis.length) { avisar('Não há perfis para exportar.'); return; }
+  entregarArquivo('tagconecta-perfis.json', JSON.stringify({ app: 'tagconecta', versao: 1, perfis }, null, 2), 'application/json');
 }
 async function importarPerfis(arquivo) {
   try {
@@ -884,7 +1091,19 @@ const ACOES = {
   descer: el => { const i = +el.dataset.i; if (i < lista.length - 1) { [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]]; salvarLista(); desenharLista(); } },
   limpar: () => { lista = []; salvarLista(); desenharLista(); },
   gravar: gravarLista,
-  'gravar-serie': () => gravarEmSerie(lista.map(normDe), 'Gravar em série'),
+  'gravar-serie': () => gravarEmSerie('Gravar em série', null, null),
+  planilha: folhaPlanilha,
+  'escolher-csv': () => $('#arq-csv').click(),
+  'comecar-planilha': () => { const d = planilha; fecharFolha(); if (d && d.linhas.length) gravarEmSerie('Gravar com planilha', d, null); },
+  'exportar-relatorio': () => { if (relatorio) entregarArquivo('tagconecta-relatorio.csv', paraCsv(relatorio.cab, relatorio.linhas), 'text/csv'); },
+  modelos: folhaModelos,
+  'usar-modelo': el => { MODELOS[+el.dataset.i].itens.forEach(([kind, f]) => lista.push({ uid: novoId(), kind, f: Object.assign({}, f), exemplo: true })); salvarLista(); desenharLista(); fecharFolha(); avisar('Modelo adicionado. Edite os dados de exemplo.'); },
+  'qr-lista': el => folhaQr(normDe(lista[+el.dataset.i])),
+  'qr-leitura': el => folhaQr(ultima.registros[+el.dataset.i]),
+  'ler-qr': () => { const i = $('#arq-qr'); i.value = ''; i.click(); },
+  'ler-serie': lerEmSerie,
+  'exportar-inventario': () => entregarArquivo('tagconecta-inventario.csv', paraCsv(['serie', 'tipo', 'registros', 'bytes', 'conteudo', 'ultima leitura', 'vezes'], inventario.map(e => [e.serial, e.tipo, e.registros, e.bytes, e.conteudo, new Date(e.quando).toLocaleString('pt-BR'), e.vezes])), 'text/csv'),
+  'limpar-inventario': () => { inventario = []; desenharInventario(); },
   'copia-infinita': copiaInfinita,
   medir: folhaMedir,
   'confirmar-medir': () => { fecharFolha(); medirEtiqueta(); },
@@ -921,7 +1140,20 @@ document.addEventListener('submit', ev => {
   }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (!$('#veu-folha').hidden) fecharFolha(); else if (!$('#veu-op').hidden) fecharOp(); } });
-document.addEventListener('change', ev => { if (ev.target.id === 'arq-perfis' && ev.target.files[0]) importarPerfis(ev.target.files[0]); });
+document.addEventListener('change', ev => {
+  const alvo = ev.target, arq = alvo.files && alvo.files[0];
+  if (!arq) return;
+  if (alvo.id === 'arq-perfis') importarPerfis(arq);
+  else if (alvo.id === 'arq-qr') lerQrDaFoto(arq);
+  else if (alvo.id === 'arq-csv') arq.text().then(t => { const c = $('#f-csv'); if (c) { c.value = t; analisarPlanilha(t); } });
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'f-csv') analisarPlanilha(ev.target.value); });
+$('#f-usb').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  const v = ev.target.value.trim(); ev.target.value = '';
+  if (v) { avisar(somarInventario(v, null, 'usb') ? 'Etiqueta adicionada ao inventário.' : 'Essa etiqueta já estava no inventário.'); desenharInventario(); }
+});
 window.addEventListener('hashchange', mostrarVista);
 
 /* ---------- Início ---------- */
@@ -929,7 +1161,8 @@ const st = $('#nfc-status');
 st.textContent = temNfc ? 'NFC pronto' : 'Demonstração';
 st.className = 'pilula ' + (temNfc ? 'ok' : 'demo');
 if (!temNfc) { const a = $('#aviso'); a.innerHTML = '<b>Modo demonstração.</b> ' + esc(motivoDemo) + ' Enquanto isso, os botões simulam uma etiqueta virtual.'; a.hidden = false; }
-desenharLista(); desenharSalvos(); mostrarVista();
+desenharLista(); desenharSalvos(); desenharInventario(); mostrarVista();
+if ('serviceWorker' in navigator && !emQuadro && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
 </body>
