@@ -60,6 +60,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 <symbol id="i-borracha" viewBox="0 0 24 24"><path d="M4 16l9-10 7 6-7 8H8l-4-4zM10 9.5l6.5 6"/></symbol>
 <symbol id="i-vazio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></symbol>
 <symbol id="i-abrir" viewBox="0 0 24 24"><path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/></symbol>
+<symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+<symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></symbol>
+<symbol id="i-rota" viewBox="0 0 24 24"><path d="M6 17V10a3 3 0 0 1 3-3h9M15 4l3 3-3 3"/><circle cx="6" cy="19" r="1.6"/></symbol>
+<symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 8l10 8-5 4V4l5 4-10 8"/></symbol>
+<symbol id="i-sos" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="i-olho" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="i-cartao" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
+<symbol id="i-infinito" viewBox="0 0 24 24"><path d="M7.5 9a3 3 0 1 0 0 6c2 0 3-1.5 4.5-3s2.5-3 4.5-3a3 3 0 1 1 0 6c-2 0-3-1.5-4.5-3S9.5 9 7.5 9z"/></symbol>
+<symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
 <symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
 </svg>
 
@@ -148,6 +159,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
   <label class="opcao" for="chk-substituir"><input type="checkbox" id="chk-substituir" checked><span>Substituir o que já estiver gravado na etiqueta</span></label>
   <label class="opcao" for="chk-conferir"><input type="checkbox" id="chk-conferir" checked><span>Ler a etiqueta depois de gravar e conferir o conteúdo</span></label>
   <button class="btn pri largo" type="button" data-acao="gravar" id="btn-gravar"><svg class="ic"><use href="#i-gravar"/></svg>Gravar na etiqueta</button>
+  <button class="btn largo" type="button" data-acao="gravar-serie" id="btn-serie"><svg class="ic"><use href="#i-infinito"/></svg>Gravar em série (várias etiquetas)</button>
   <button class="btn largo" type="button" data-acao="salvar-perfil" id="btn-salvar"><svg class="ic"><use href="#i-salvos"/></svg>Salvar esta lista como perfil</button>
 </section>
 
@@ -176,13 +188,15 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 <section class="vista" id="v-ferramentas" hidden>
   <div><h1>Ferramentas</h1><p class="sub">Copiar, apagar e proteger etiquetas.</p></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-copiar"/></svg></span><div><h3>Copiar etiqueta</h3><p>Lê uma etiqueta e grava o mesmo conteúdo em quantas outras você quiser.</p></div><button class="btn largo" type="button" data-acao="copiar">Copiar etiqueta</button></div>
-  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-borracha"/></svg></span><div><h3>Apagar etiqueta</h3><p>Remove todos os registros e deixa a etiqueta vazia, pronta para gravar de novo.</p></div><button class="btn largo" type="button" data-acao="apagar">Apagar etiqueta</button></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-infinito"/></svg></span><div><h3>Cópia infinita</h3><p>Lê uma etiqueta e vai gravando em cada etiqueta que você aproximar, sem tocar na tela, até você parar.</p></div><button class="btn largo" type="button" data-acao="copia-infinita">Começar cópia infinita</button></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-borracha"/></svg></span><div><h3>Apagar etiqueta</h3><p>Remove todos os registros e deixa a etiqueta vazia e formatada, pronta para gravar de novo.</p></div><button class="btn largo" type="button" data-acao="apagar">Apagar etiqueta</button></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-cadeado"/></svg></span><div><h3>Bloquear contra gravação</h3><p>Deixa a etiqueta somente leitura. Não dá para desfazer: grave e confira o conteúdo antes.</p></div><button class="btn perigo largo" type="button" data-acao="bloquear">Bloquear etiqueta</button></div>
-  <div class="cartao"><h3>O que o navegador não permite</h3>
+  <div class="cartao"><h3>O que só um app nativo faz</h3>
     <ul class="limites">
-      <li>Mostrar o modelo do chip e a memória total. O medidor usa os tamanhos das NTAG mais comuns.</li>
-      <li>Proteger a etiqueta com senha.</li>
-      <li>Ler ou gravar etiquetas fora do padrão NDEF, como cartões MIFARE Classic de catraca.</li>
+      <li>Tarefas automáticas, como ligar o Wi-Fi, mudar o volume ou criar alarme. Elas dependem de um app instalado no celular para executar.</li>
+      <li>Mostrar fabricante, modelo do chip, tecnologias e memória total. O medidor usa os tamanhos das NTAG mais comuns.</li>
+      <li>Proteger com senha, remover senha, ler a memória bruta e enviar comandos avançados ao chip.</li>
+      <li>Ler ou gravar etiquetas fora do padrão NDEF, como MIFARE Classic e DESFire.</li>
       <li>Funcionar no iPhone. O NFC pela web só existe no Chrome do Android.</li>
     </ul>
   </div>
@@ -191,7 +205,10 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 
 <section class="vista" id="v-salvos" hidden>
   <div><h1>Salvos</h1><p class="sub">Perfis de gravação e leituras recentes, guardados só neste aparelho.</p></div>
-  <div class="cartao"><div class="cab"><h2>Perfis</h2></div><div id="perfis"><p class="vazio">Nenhum perfil salvo. Monte uma lista em Gravar e toque em Salvar esta lista como perfil.</p></div></div>
+  <div class="cartao"><div class="cab"><h2>Perfis</h2></div><div id="perfis"><p class="vazio">Nenhum perfil salvo. Monte uma lista em Gravar e toque em Salvar esta lista como perfil.</p></div>
+    <div class="fila" style="margin-top:10px"><button class="btn" type="button" data-acao="exportar-perfis" id="btn-exportar"><svg class="ic"><use href="#i-baixar"/></svg>Exportar perfis</button><button class="btn" type="button" data-acao="importar-perfis"><svg class="ic"><use href="#i-enviar"/></svg>Importar perfis</button></div>
+    <input type="file" id="arq-perfis" accept="application/json,.json" hidden>
+  </div>
   <div class="cartao"><div class="cab"><h2>Leituras recentes</h2><button class="ico-btn" type="button" data-acao="limpar-historico" aria-label="Limpar leituras recentes" id="btn-limpar-hist" hidden><svg class="ic"><use href="#i-lixo"/></svg></button></div><div id="historico"><p class="vazio">As etiquetas que você ler aparecem aqui.</p></div></div>
 </section>
 
@@ -217,6 +234,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 .grade-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .tipo-btn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:600 13.5px/1.2 var(--body);color:var(--ink);text-align:left;cursor:pointer}
 .tipo-btn .ic{color:var(--accent)}
+.grupo-tit{font:600 11.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .campo{display:flex;flex-direction:column;gap:4px}
 .campo label{font:600 13px/1.3 var(--body)}
 .campo input,.campo textarea,.campo select{font:400 16px/1.4 var(--body);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
@@ -284,7 +302,25 @@ function lerWifi(b, saida) {
   }
   return saida;
 }
-const REDES = { instagram: ['Instagram', 'https://instagram.com/'], facebook: ['Facebook', 'https://facebook.com/'], youtube: ['YouTube', 'https://youtube.com/@'], tiktok: ['TikTok', 'https://tiktok.com/@'], linkedin: ['LinkedIn', 'https://linkedin.com/in/'], x: ['X', 'https://x.com/'], telegram: ['Telegram', 'https://t.me/'] };
+const REDES = { instagram: ['Instagram', 'https://instagram.com/'], facebook: ['Facebook', 'https://facebook.com/'], youtube: ['YouTube', 'https://youtube.com/@'], tiktok: ['TikTok', 'https://tiktok.com/@'], linkedin: ['LinkedIn', 'https://linkedin.com/in/'], x: ['X', 'https://x.com/'], telegram: ['Telegram', 'https://t.me/'], threads: ['Threads', 'https://www.threads.net/@'], pinterest: ['Pinterest', 'https://pinterest.com/'], twitch: ['Twitch', 'https://twitch.tv/'], snapchat: ['Snapchat', 'https://www.snapchat.com/add/'], github: ['GitHub', 'https://github.com/'] };
+const MOTORES = { google: ['Google', 'https://www.google.com/search?q='], bing: ['Bing', 'https://www.bing.com/search?q='], duck: ['DuckDuckGo', 'https://duckduckgo.com/?q='], youtube: ['YouTube', 'https://www.youtube.com/results?search_query='] };
+const MOEDAS = { bitcoin: 'Bitcoin', ethereum: 'Ethereum', litecoin: 'Litecoin', dogecoin: 'Dogecoin' };
+const comoLink = u => { u = String(u || '').trim(); return /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u; };
+const num = v => Number(String(v).replace(',', '.'));
+const coordOk = f => { const a = num(f.lat), o = num(f.lon); return String(f.lat).trim() !== '' && String(f.lon).trim() !== '' && isFinite(a) && isFinite(o) && Math.abs(a) <= 90 && Math.abs(o) <= 180; };
+function montarBluetooth(mac, nome) {
+  const m = mac.replace(/[^0-9a-f]/gi, '').match(/../g).map(h => parseInt(h, 16)).reverse();
+  const n = Array.from(utf8(nome || '')).slice(0, 60);
+  const eir = n.length ? [n.length + 1, 0x09, ...n] : [];
+  const total = 2 + 6 + eir.length;
+  return new Uint8Array([total & 255, total >> 8, ...m, ...eir]);
+}
+function lerBluetooth(b) {
+  const mac = Array.from(b.subarray(2, 8)).reverse().map(x => x.toString(16).padStart(2, '0')).join(':').toUpperCase();
+  let nome = '', i = 8;
+  while (i + 1 < b.length) { const n = b[i]; if (!n) break; if (b[i + 1] === 0x09 || b[i + 1] === 0x08) nome = decod(b.subarray(i + 2, i + 1 + n)); i += 1 + n; }
+  return { mac, nome };
+}
 
 /* Tipos de registro que a pessoa monta: campos do formulário, validação e conversão para o registro NDEF. */
 const TIPOS = {
@@ -319,12 +355,41 @@ const TIPOS = {
     norm: f => ({ recordType: 'android.com:pkg', hex: paraHex(utf8(f.pacote.trim())) }) },
   pix: { nome: 'Pix copia e cola', icone: 'coin', campos: [{ k: 'codigo', r: 'Código Pix copia e cola', t: 'textarea', ph: '00020126…', ob: 1, dica: 'É gravado como texto. O celular mostra o código para copiar, mas não abre o app do banco sozinho. Códigos longos pedem NTAG215 ou maior.' }],
     norm: f => ({ recordType: 'text', lang: 'pt', text: f.codigo.trim() }) },
+  uri: { nome: 'URI personalizada', icone: 'code', campos: [{ k: 'uri', r: 'URI', t: 'text', ph: 'meuapp://abrir?id=1', ob: 1, dica: 'Qualquer esquema: meuapp://, intent://, spotify: e outros.' }],
+    valida: f => /^[a-z][a-z0-9+.-]*:/i.test(f.uri.trim()) ? '' : 'A URI precisa começar com um esquema, como meuapp:// ou spotify:.',
+    norm: f => ({ recordType: 'url', text: f.uri.trim() }) },
+  pesquisa: { nome: 'Pesquisa', icone: 'lupa', campos: [{ k: 'motor', r: 'Buscador', t: 'select', op: Object.keys(MOTORES).map(k => [k, MOTORES[k][0]]) }, { k: 'termo', r: 'O que pesquisar', t: 'text', ph: 'concreto usinado preço', ob: 1 }],
+    norm: f => ({ recordType: 'url', text: (MOTORES[f.motor] || MOTORES.google)[1] + encodeURIComponent(f.termo.trim()) }) },
+  video: { nome: 'Vídeo', icone: 'play', campos: [{ k: 'url', r: 'Link do vídeo', t: 'url', ph: 'https://youtu.be/…', ob: 1 }],
+    norm: f => ({ recordType: 'url', text: comoLink(f.url) }) },
+  arquivo: { nome: 'Arquivo', icone: 'arquivo', campos: [{ k: 'url', r: 'Link do arquivo', t: 'url', ph: 'https://seusite.com.br/catalogo.pdf', ob: 1, dica: 'A etiqueta guarda só o link. O arquivo precisa estar publicado na internet.' }],
+    norm: f => ({ recordType: 'url', text: comoLink(f.url) }) },
+  endereco: { nome: 'Endereço', icone: 'pin', campos: [{ k: 'end', r: 'Endereço', t: 'textarea', ph: 'Av. Brasil, 100, Centro, Salvador - BA', ob: 1, dica: 'Abre o endereço no app de mapas.' }],
+    norm: f => ({ recordType: 'url', text: 'geo:0,0?q=' + encodeURIComponent(f.end.trim().replace(/\s+/g, ' ')) }) },
+  destino: { nome: 'Destino (rota)', icone: 'rota', campos: [{ k: 'end', r: 'Destino', t: 'text', ph: 'Endereço ou -12.2664,-38.9663', ob: 1, dica: 'Abre a rota até o destino no Google Maps do Android.' }],
+    norm: f => ({ recordType: 'url', text: 'google.navigation:q=' + encodeURIComponent(f.end.trim()) }) },
+  proximidade: { nome: 'Busca por perto', icone: 'lupa', campos: [{ k: 'termo', r: 'O que procurar por perto', t: 'text', ph: 'farmácia', ob: 1, dica: 'Abre o app de mapas procurando perto de quem ler a etiqueta.' }],
+    norm: f => ({ recordType: 'url', text: 'geo:0,0?q=' + encodeURIComponent(f.termo.trim()) }) },
+  streetview: { nome: 'Street View', icone: 'olho', campos: [{ k: 'lat', r: 'Latitude', t: 'text', modo: 'decimal', ph: '-12.2664', ob: 1 }, { k: 'lon', r: 'Longitude', t: 'text', modo: 'decimal', ph: '-38.9663', ob: 1 }],
+    valida: f => coordOk(f) ? '' : 'Use coordenadas em graus decimais, como -12.2664 e -38.9663.',
+    norm: f => ({ recordType: 'url', text: 'google.streetview:cbll=' + num(f.lat) + ',' + num(f.lon) }) },
+  emergencia: { nome: 'Emergência', icone: 'sos', campos: [{ k: 'nome', r: 'Nome', t: 'text', ob: 1 }, { k: 'sangue', r: 'Tipo sanguíneo (opcional)', t: 'text', ph: 'O+' }, { k: 'alergias', r: 'Alergias (opcional)', t: 'text' }, { k: 'remedios', r: 'Medicamentos em uso (opcional)', t: 'text' }, { k: 'contato', r: 'Contato de emergência (opcional)', t: 'text', ph: 'Maria, (75) 99999-0000' }, { k: 'obs', r: 'Observações (opcional)', t: 'textarea', dica: 'Fica gravado como texto, que qualquer celular com NFC mostra sem senha.' }],
+    norm: f => { const l = ['EMERGÊNCIA', 'Nome: ' + f.nome.trim()]; [['sangue', 'Tipo sanguíneo'], ['alergias', 'Alergias'], ['remedios', 'Medicamentos'], ['contato', 'Contato'], ['obs', 'Observações']].forEach(([k, r]) => { if ((f[k] || '').trim()) l.push(r + ': ' + f[k].trim()); }); return { recordType: 'text', lang: 'pt', text: l.join('\n') }; } },
+  bluetooth: { nome: 'Bluetooth', icone: 'bt', campos: [{ k: 'mac', r: 'Endereço MAC do aparelho', t: 'text', ph: '00:1A:7D:DA:71:13', ob: 1, dica: 'Aparece nas configurações de Bluetooth do aparelho que será pareado.' }, { k: 'nome', r: 'Nome do aparelho (opcional)', t: 'text', ph: 'Caixa de som' }],
+    valida: f => /^([0-9a-f]{2}[:-]?){5}[0-9a-f]{2}$/i.test(f.mac.trim()) ? '' : 'O MAC tem 6 pares, como 00:1A:7D:DA:71:13.',
+    norm: f => ({ recordType: 'mime', mediaType: 'application/vnd.bluetooth.ep.oob', hex: paraHex(montarBluetooth(f.mac.trim(), (f.nome || '').trim())) }) },
+  pagamento: { nome: 'Link de pagamento', icone: 'cartao', campos: [{ k: 'url', r: 'Link de pagamento', t: 'url', ph: 'https://pagamento.exemplo.com/abc123', ob: 1, dica: 'Cole o link gerado pelo seu banco ou maquininha.' }],
+    norm: f => ({ recordType: 'url', text: comoLink(f.url) }) },
+  cripto: { nome: 'Criptomoeda', icone: 'coin', campos: [{ k: 'moeda', r: 'Moeda', t: 'select', op: Object.keys(MOEDAS).map(k => [k, MOEDAS[k]]) }, { k: 'carteira', r: 'Endereço da carteira', t: 'text', ob: 1 }, { k: 'valor', r: 'Valor (opcional)', t: 'text', modo: 'decimal', dica: 'O valor é ignorado para Ethereum.' }],
+    valida: f => /^[A-Za-z0-9]{20,}$/.test(f.carteira.trim()) ? ((f.valor || '').trim() && !(num(f.valor) > 0) ? 'O valor precisa ser um número maior que zero.' : '') : 'Confira o endereço da carteira.',
+    norm: f => { const m = MOEDAS[f.moeda] ? f.moeda : 'bitcoin'; return { recordType: 'url', text: m + ':' + f.carteira.trim() + ((f.valor || '').trim() && m !== 'ethereum' ? '?amount=' + num(f.valor) : '') }; } },
   mime: { nome: 'Dados (MIME)', icone: 'code', campos: [{ k: 'tipo', r: 'Tipo MIME', t: 'text', ph: 'application/json', ob: 1 }, { k: 'conteudo', r: 'Conteúdo', t: 'textarea', ph: '{"id": 123}', ob: 1 }],
     valida: f => /^[\w.+-]+\/[\w.+-]+$/.test(f.tipo.trim()) ? '' : 'O tipo MIME tem o formato tipo/subtipo.',
     norm: f => ({ recordType: 'mime', mediaType: f.tipo.trim().toLowerCase(), hex: paraHex(utf8(f.conteudo)) }) }
 };
 
 /* ---------- Registro normalizado: {recordType, mediaType, lang, text, hex, nested} ---------- */
+const GRUPOS = [['Básico', ['texto', 'link', 'uri', 'pesquisa', 'video', 'arquivo', 'app', 'mime']], ['Contato', ['whatsapp', 'telefone', 'sms', 'email', 'contato', 'social', 'emergencia']], ['Lugares', ['local', 'endereco', 'destino', 'proximidade', 'streetview']], ['Conexões', ['wifi', 'bluetooth']], ['Pagamento', ['pix', 'pagamento', 'cripto']]];
 const PREFIXOS = ['https://www.', 'http://www.', 'https://', 'http://', 'mailto:', 'tel:'];
 function tamanho(n) {
   let t = 0, p = 0;
@@ -347,22 +412,33 @@ function descrever(n) {
   const trecho = () => b.length ? paraHex(b.subarray(0, 24)).replace(/(..)/g, '$1 ').trim() + (b.length > 24 ? ' …' : '') : '';
   if (n.recordType === 'text') {
     const pix = /^000201/.test(n.text || '') && /br\.gov\.bcb\.pix/i.test(n.text);
+    if (/^EMERGÊNCIA\n/.test(n.text || '')) return { icone: 'sos', tipo: 'Emergência', tit: n.text.split('\n').slice(1).join(' · '), copia: n.text };
     return { icone: pix ? 'coin' : 'text', tipo: pix ? 'Pix copia e cola' : 'Texto', tit: n.text || '(vazio)', copia: n.text };
   }
   if (n.recordType === 'url' || n.recordType === 'absolute-url') {
     const u = n.text || '', href = ESQUEMAS.test(u) ? u : '';
     let m;
     if ((m = u.match(/^https?:\/\/(?:wa\.me|api\.whatsapp\.com\/send\?phone=)\/?(\d+)/i))) { let msg = ''; try { msg = decodeURIComponent((u.match(/[?&]text=([^&]*)/) || [])[1] || ''); } catch (_) {} return { icone: 'chat', tipo: 'WhatsApp', tit: '+' + m[1], sub: msg, href, copia: u }; }
+    const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, ' ')); } catch (_) { return x; } };
+    if ((m = u.match(/^geo:0,0\?q=(.*)$/i))) return { icone: 'pin', tipo: 'Endereço ou busca', tit: dec(m[1]), href, copia: dec(m[1]) };
+    if ((m = u.match(/^google\.navigation:q=(.*)$/i))) return { icone: 'rota', tipo: 'Destino', tit: dec(m[1]), copia: dec(m[1]) };
+    if ((m = u.match(/^google\.streetview:cbll=(.*)$/i))) return { icone: 'olho', tipo: 'Street View', tit: m[1], copia: m[1] };
+    if ((m = u.match(/^(bitcoin|ethereum|litecoin|dogecoin):([^?]*)(?:\?amount=(.*))?$/i))) return { icone: 'coin', tipo: MOEDAS[m[1].toLowerCase()], tit: m[2], sub: m[3] ? 'valor ' + m[3] : '', copia: m[2] };
+    if ((m = u.match(/^https?:\/\/(?:www\.google\.com\/search\?q=|www\.bing\.com\/search\?q=|duckduckgo\.com\/\?q=|www\.youtube\.com\/results\?search_query=)(.*)$/i))) return { icone: 'lupa', tipo: 'Pesquisa', tit: dec(m[1]), href, copia: u };
+    if (/^https?:\/\/(youtu\.be\/|(www\.|m\.)?youtube\.com\/(watch|shorts|live)|vimeo\.com\/)/i.test(u)) return { icone: 'play', tipo: 'Vídeo', tit: u, href, copia: u };
+    if (/^https?:\/\/[^?#]+\.(pdf|docx?|xlsx?|pptx?|zip|csv|txt|apk|mp3|mp4)([?#]|$)/i.test(u)) return { icone: 'arquivo', tipo: 'Arquivo', tit: u, href, copia: u };
     if (/^tel:/i.test(u)) return { icone: 'phone', tipo: 'Telefone', tit: u.slice(4), href, copia: u.slice(4) };
     if (/^sms:/i.test(u)) return { icone: 'sms', tipo: 'SMS', tit: u.slice(4).split('?')[0], href, copia: u };
     if (/^mailto:/i.test(u)) return { icone: 'mail', tipo: 'E-mail', tit: u.slice(7).split('?')[0], href, copia: u.slice(7).split('?')[0] };
     if (/^geo:/i.test(u)) return { icone: 'pin', tipo: 'Localização', tit: u.slice(4), href, copia: u.slice(4) };
-    if (/^https?:\/\/(www\.)?(instagram\.com|facebook\.com|youtube\.com|tiktok\.com|linkedin\.com|x\.com|t\.me)\//i.test(u)) return { icone: 'at', tipo: 'Rede social', tit: u, href, copia: u };
+    if (/^https?:\/\/(www\.)?(instagram\.com|facebook\.com|youtube\.com|tiktok\.com|linkedin\.com|x\.com|t\.me|threads\.net|pinterest\.com|twitch\.tv|snapchat\.com|github\.com)\//i.test(u)) return { icone: 'at', tipo: 'Rede social', tit: u, href, copia: u };
+    if (u && !/^https?:/i.test(u)) return { icone: 'code', tipo: 'URI personalizada', tit: u, copia: u };
     return { icone: 'link', tipo: 'Link', tit: u || '(vazio)', href, copia: u };
   }
   if (n.recordType === 'mime') {
     const mt = n.mediaType || '';
     if (mt === 'application/vnd.wsc') { const w = lerWifi(b); const s = w.auth === 1 ? 'Aberta' : (w.auth === 0x22 ? 'WPA/WPA2' : 'WPA2/WPA3'); return { icone: 'wifi', tipo: 'Wi-Fi', tit: w.ssid || '(rede sem nome)', sub: s + (w.senha ? ' · senha: ' + w.senha : ''), copia: w.senha || w.ssid }; }
+    if (mt === 'application/vnd.bluetooth.ep.oob' && b.length >= 8) { const bt = lerBluetooth(b); return { icone: 'bt', tipo: 'Bluetooth', tit: bt.nome || bt.mac, sub: bt.nome ? bt.mac : '', copia: bt.mac }; }
     if (/^text\/(x-)?vcard$/i.test(mt)) { const v = decod(b); const fn = (v.match(/^FN:(.*)$/mi) || [])[1] || 'Contato'; const tel = (v.match(/^TEL[^:]*:(.*)$/mi) || [])[1] || ''; return { icone: 'user', tipo: 'Contato', tit: fn.replace(/\\([\\;,])/g, '$1').trim(), sub: tel.trim(), copia: v }; }
     if (/^text\/|json|xml/i.test(mt)) { const v = decod(b); return { icone: 'code', tipo: 'Dados · ' + mt, tit: v || '(vazio)', copia: v }; }
     return { icone: 'code', tipo: 'Dados · ' + mt, tit: plural(b.length, 'byte', 'bytes'), sub: trecho(), copia: paraHex(b) };
@@ -416,6 +492,9 @@ const nfcDemo = {
     await pausa(900, s);
     return { ok: true, lido: { serial: virtual.serial, registros: JSON.parse(JSON.stringify(virtual.registros)) } };
   },
+  async serie(norms, s, aCada) {
+    for (;;) { await pausa(1600, s); if (virtual.bloqueada) aCada(erroNfc('NotAllowedError')); else { virtual.registros = JSON.parse(JSON.stringify(norms)); aCada(null); } }
+  },
   async bloquear(s) { await pausa(1300, s); virtual.bloqueada = true; }
 };
 const nfcReal = {
@@ -451,6 +530,23 @@ const nfcReal = {
       acordar = null;
       if (ultimo === visto && !pediu) { pediu = true; fase('Gravado. Afaste a etiqueta e encoste de novo para conferir o conteúdo.', 'Concluir sem conferir'); }
     }
+  },
+  /* Grava a mesma lista em cada etiqueta aproximada, até cancelar. A mesma etiqueta não é regravada duas vezes seguidas. */
+  async serie(norms, s, aCada) {
+    const r = new NDEFReader(), records = norms.map(paraGravar);
+    let ultimoSerial = null, ultimoT = -1e9, ocupado = false;
+    const cancelado = new Promise((_, falha) => s.addEventListener('abort', () => falha(new DOMException('Cancelado', 'AbortError')), { once: true }));
+    r.addEventListener('reading', async ev => {
+      const serial = ev.serialNumber || '';
+      if (ocupado || s.aborted) return;
+      if (serial ? serial === ultimoSerial : performance.now() - ultimoT < 2500) return;
+      ocupado = true;
+      try { await r.write({ records }, { overwrite: true, signal: s }); ultimoSerial = serial; ultimoT = performance.now(); aCada(null); }
+      catch (e) { if (!e || e.name !== 'AbortError') aCada(e); }
+      finally { ocupado = false; }
+    });
+    await r.scan({ signal: s });
+    return cancelado;
   },
   bloquear(s) { const r = new NDEFReader(); if (typeof r.makeReadOnly !== 'function') throw erroNfc('VersaoError'); return r.makeReadOnly({ signal: s }); }
 };
@@ -503,7 +599,7 @@ function desenharLista() {
   const nivel = $('#nivel');
   nivel.style.width = Math.min(100, total / 868 * 100).toFixed(1) + '%';
   nivel.classList.toggle('cheio', total > 868);
-  $('#btn-gravar').disabled = $('#btn-salvar').disabled = $('#btn-limpar').disabled = !lista.length;
+  $('#btn-gravar').disabled = $('#btn-serie').disabled = $('#btn-salvar').disabled = $('#btn-limpar').disabled = !lista.length;
 }
 function desenharLeitura() {
   const el = $('#leitura');
@@ -523,6 +619,7 @@ function desenharSalvos() {
   $('#historico').innerHTML = historico.length ? historico.map((h, i) => { const d = h.registros[0] ? descrever(h.registros[0]) : null; return `<div class="reg"><span class="selo">${ic(d ? d.icone : 'vazio')}</span><div><div class="tit">${esc(d ? d.tit.slice(0, 80) : 'Etiqueta vazia')}</div><div class="det">${esc(h.serial || 'sem série')} · ${esc(new Date(h.quando).toLocaleString('pt-BR'))}</div></div><div class="acoes"><button class="ico-btn" type="button" data-acao="abrir-leitura" data-i="${i}" aria-label="Ver leitura">${ic('abrir')}</button></div></div>`; }).join('')
     : '<p class="vazio">As etiquetas que você ler aparecem aqui.</p>';
   $('#btn-limpar-hist').hidden = !historico.length;
+  $('#btn-exportar').disabled = !perfis.length;
 }
 const VISTAS = ['gravar', 'ler', 'ferramentas', 'salvos'];
 function mostrarVista() {
@@ -539,7 +636,7 @@ const topoFolha = tit => `<div class="folha-topo"><h2 id="folha-tit">${esc(tit)}
 function abrirFolha(html) { const f = $('#folha'); f.innerHTML = html; f.setAttribute('aria-labelledby', 'folha-tit'); $('#veu-folha').hidden = false; f.scrollTop = 0; const alvo = f.querySelector('input,textarea,select,.tipo-btn'); if (alvo) alvo.focus(); }
 function fecharFolha() { $('#veu-folha').hidden = true; $('#folha').innerHTML = ''; }
 function folhaTipos() {
-  abrirFolha(topoFolha('Novo registro') + '<div class="grade-tipos">' + Object.keys(TIPOS).map(k => `<button class="tipo-btn" type="button" data-acao="form" data-kind="${k}">${ic(TIPOS[k].icone)}${esc(TIPOS[k].nome)}</button>`).join('') + '</div>');
+  abrirFolha(topoFolha('Novo registro') + GRUPOS.map(g => `<h3 class="grupo-tit">${esc(g[0])}</h3><div class="grade-tipos">` + g[1].map(k => `<button class="tipo-btn" type="button" data-acao="form" data-kind="${k}">${ic(TIPOS[k].icone)}${esc(TIPOS[k].nome)}</button>`).join('') + '</div>').join(''));
 }
 function folhaForm(kind, indice) {
   const T = TIPOS[kind], atual = indice != null ? lista[indice].f : {};
@@ -589,7 +686,7 @@ function operar(o) {
     estadoOp('espera', (o.espera ? o.espera + ' ' : '') + dicaEspera, [{ r: 'Cancelar', f: fecharOp }]);
     const meu = controle = new AbortController();
     try {
-      const res = await o.acao(meu.signal, (texto, rotulo) => { if (meu === controle) estadoOp('espera', texto, [{ r: rotulo || 'Cancelar', f: fecharOp }]); });
+      const res = await o.acao(meu.signal, (texto, rotulo, f) => { if (meu === controle) estadoOp('espera', texto, [{ r: rotulo || 'Cancelar', f: f || fecharOp }]); });
       meu.abort();
       try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {}
       if (o.depois) o.depois(res);
@@ -638,6 +735,44 @@ function copiarEtiqueta() {
       operar({ titulo: 'Copiar etiqueta', espera: 'Agora a etiqueta de destino.', acao: s => nfc.gravar(norms, { overwrite: true }, s), sucesso: () => `${plural(++copias, 'cópia gravada', 'cópias gravadas')}.`, repetir: 'Gravar outra cópia' });
     } } });
 }
+function gravarEmSerie(norms, titulo) {
+  let n = 0;
+  const parar = () => { fecharOp(); avisar(n ? plural(n, 'etiqueta gravada', 'etiquetas gravadas') + '.' : 'Nenhuma etiqueta gravada.'); };
+  operar({ titulo, sucesso: () => '', acao: (s, fase) => {
+    fase('Aproxime as etiquetas, uma de cada vez. ' + dicaEspera, 'Parar', parar);
+    return nfc.serie(norms, s, e => {
+      if (!e) { n++; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {} }
+      fase(e ? mensagemErro(e) + ' Aproxime outra etiqueta.' : `${plural(n, 'etiqueta gravada', 'etiquetas gravadas')}. Aproxime a próxima.`, 'Parar', parar);
+    });
+  } });
+}
+function copiaInfinita() {
+  let origem = [];
+  operar({ titulo: 'Cópia infinita', espera: 'Primeiro a etiqueta de origem.', acao: s => nfc.ler(s),
+    sucesso: res => res.registros.length ? `Origem lida: ${plural(res.registros.length, 'registro', 'registros')}, ${totalBytes(res.registros)} bytes. Afaste a origem antes de começar.` : 'A etiqueta de origem está vazia. Não há o que copiar.',
+    depois: res => { origem = res.registros; },
+    seguir: { r: 'Começar a gravar cópias', f: () => { if (!origem.length) { fecharOp(); return; } gravarEmSerie(origem, 'Cópia infinita'); } } });
+}
+function exportarPerfis() {
+  if (!perfis.length) { avisar('Não há perfis para exportar.'); return; }
+  const json = JSON.stringify({ app: 'tagconecta', versao: 1, perfis }, null, 2);
+  if (emQuadro) { navigator.clipboard.writeText(json).then(() => avisar('Perfis copiados como JSON. Cole em um arquivo para guardar.'), () => avisar('O navegador não deixou copiar.')); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  a.download = 'tagconecta-perfis.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function importarPerfis(arquivo) {
+  try {
+    const dados = JSON.parse(await arquivo.text());
+    const lidos = (Array.isArray(dados) ? dados : dados.perfis || []).filter(p => p && typeof p.nome === 'string' && Array.isArray(p.itens))
+      .map(p => ({ id: novoId(), nome: p.nome.slice(0, 80), quando: Number(p.quando) || Date.now(), itens: p.itens.filter(valido) })).filter(p => p.itens.length);
+    if (!lidos.length) { avisar('O arquivo não tem perfis do Tagconecta.'); return; }
+    perfis = lidos.concat(perfis); guarda.por(CH.perfis, perfis); desenharSalvos();
+    avisar(plural(lidos.length, 'perfil importado', 'perfis importados') + '.');
+  } catch (_) { avisar('Não foi possível ler o arquivo. Use um JSON exportado pelo Tagconecta.'); }
+}
 const apagarEtiqueta = () => operar({ titulo: 'Apagar etiqueta', acao: s => nfc.gravar([{ recordType: 'empty' }], { overwrite: true }, s), sucesso: () => 'Etiqueta apagada.', repetir: 'Apagar outra etiqueta' });
 const bloquearEtiqueta = () => operar({ titulo: 'Bloquear etiqueta', acao: async s => nfc.bloquear(s), sucesso: () => 'Etiqueta bloqueada. Agora ela é somente leitura.' });
 
@@ -651,6 +786,10 @@ const ACOES = {
   descer: el => { const i = +el.dataset.i; if (i < lista.length - 1) { [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]]; salvarLista(); desenharLista(); } },
   limpar: () => { lista = []; salvarLista(); desenharLista(); },
   gravar: gravarLista,
+  'gravar-serie': () => gravarEmSerie(lista.map(normDe), 'Gravar em série'),
+  'copia-infinita': copiaInfinita,
+  'exportar-perfis': exportarPerfis,
+  'importar-perfis': () => { const i = $('#arq-perfis'); i.value = ''; i.click(); },
   'salvar-perfil': folhaPerfil,
   ler: lerEtiqueta,
   'copiar-texto': el => { const d = descrever(ultima.registros[+el.dataset.i]); navigator.clipboard.writeText(d.copia || '').then(() => avisar('Copiado.'), () => avisar('O navegador não deixou copiar.')); },
@@ -682,6 +821,7 @@ document.addEventListener('submit', ev => {
   }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (!$('#veu-folha').hidden) fecharFolha(); else if (!$('#veu-op').hidden) fecharOp(); } });
+document.addEventListener('change', ev => { if (ev.target.id === 'arq-perfis' && ev.target.files[0]) importarPerfis(ev.target.files[0]); });
 window.addEventListener('hashchange', mostrarVista);
 
 /* ---------- Início ---------- */
