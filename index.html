@@ -194,7 +194,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
   <div class="cartao"><h3>O que só um app nativo faz</h3>
     <ul class="limites">
       <li>Tarefas automáticas, como ligar o Wi-Fi, mudar o volume ou criar alarme. Elas dependem de um app instalado no celular para executar.</li>
-      <li>Mostrar fabricante, modelo do chip, tecnologias e memória total. O medidor usa os tamanhos das NTAG mais comuns.</li>
+      <li>Ler o modelo exato do chip e a memória total. Na leitura, o tipo e o fabricante são estimados pelo número de série.</li>
       <li>Proteger com senha, remover senha, ler a memória bruta e enviar comandos avançados ao chip.</li>
       <li>Ler ou gravar etiquetas fora do padrão NDEF, como MIFARE Classic e DESFire.</li>
       <li>Funcionar no iPhone. O NFC pela web só existe no Chrome do Android.</li>
@@ -468,6 +468,30 @@ function deNdef(r) {
   else n.hex = paraHex(b);
   return n;
 }
+/* Identificação pelo número de série: o navegador não informa o modelo do chip, então isto é uma estimativa. */
+const FABRICANTES = { 0x02: 'STMicroelectronics', 0x04: 'NXP Semiconductors', 0x05: 'Infineon', 0x07: 'Texas Instruments', 0x16: 'EM Microelectronic', 0x1d: 'Shanghai Fudan', 0x1f: 'Melexis', 0x25: 'Innovision', 0x2e: 'Broadcom', 0x39: 'Silicon Craft' };
+function identificar(serial, registros) {
+  const b = (String(serial || '').match(/[0-9a-f]{2}/gi) || []).map(h => parseInt(h, 16));
+  const usado = totalBytes(registros || []);
+  const fab = c => FABRICANTES[c] || 'código 0x' + c.toString(16).padStart(2, '0').toUpperCase() + ' (não catalogado)';
+  const r = { uid: b.length ? plural(b.length, 'byte', 'bytes') : 'não informado', fabricante: 'não identificado', tipo: 'não identificado', padrao: 'não identificado', modelo: '' };
+  if (b.length === 7) {
+    r.fabricante = fab(b[0]); r.padrao = 'ISO 14443-A · NFC Forum Tipo 2 (provável)';
+    if (b[0] === 0x04) { r.tipo = 'NTAG ou MIFARE Ultralight'; r.modelo = usado > 868 ? 'maior que NTAG216' : usado > 492 ? 'NTAG216 ou maior' : usado > 137 ? 'NTAG215 ou NTAG216' : 'NTAG213, 215 ou 216'; }
+    else if (b[0] === 0x02) { r.tipo = 'ST25 (ST25TN ou ST25TA)'; r.padrao = 'ISO 14443-A · NFC Forum Tipo 2 ou 4'; }
+    else if (b[0] === 0x1d) r.tipo = 'FM11NT, compatível com NTAG';
+    else if (b[0] === 0x05) r.tipo = 'Infineon my-d move ou compatível';
+    else r.tipo = 'Etiqueta ISO 14443-A com série de 7 bytes';
+  } else if (b.length === 4) {
+    r.tipo = b[0] === 0x08 ? 'ISO 14443-A com série aleatória' : 'MIFARE Classic ou compatível'; r.padrao = 'ISO 14443-A'; r.fabricante = 'não dá para saber com série de 4 bytes';
+  } else if (b.length === 8) {
+    const v = b[0] === 0xe0 ? b[1] : b[7] === 0xe0 ? b[6] : null;
+    if (v !== null) { r.fabricante = fab(v); r.padrao = 'ISO 15693 · NFC Forum Tipo 5'; r.tipo = v === 0x04 ? 'NXP ICODE' : v === 0x02 ? 'ST25TV ou ST25DV' : v === 0x07 ? 'TI Tag-it' : 'Etiqueta ISO 15693'; }
+    else { r.fabricante = 'Sony ou compatível'; r.tipo = 'FeliCa'; r.padrao = 'JIS X 6319-4 · NFC Forum Tipo 3'; }
+  } else if (b.length === 10) { r.fabricante = fab(b[0]); r.tipo = 'Etiqueta ISO 14443-A com série de 10 bytes'; r.padrao = 'ISO 14443-A'; }
+  if (!r.modelo && usado > 137) r.modelo = 'memória de pelo menos ' + usado + ' bytes';
+  return r;
+}
 const normDe = item => item.kind === 'bruto' ? item.norm : TIPOS[item.kind].norm(item.f);
 const canon = l => JSON.stringify(l.filter(n => n.recordType !== 'empty').map(n => [n.recordType, (n.mediaType || '').toLowerCase(), n.text || '', n.hex || '']));
 const igual = (a, b) => canon(a) === canon(b);
@@ -604,9 +628,10 @@ function desenharLista() {
 function desenharLeitura() {
   const el = $('#leitura');
   if (!ultima) return;
-  const total = totalBytes(ultima.registros);
+  const total = totalBytes(ultima.registros), id = identificar(ultima.serial, ultima.registros);
   el.innerHTML = `<h2>Última leitura</h2>
-    <dl class="ficha"><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>` +
+    <dl class="ficha"><dt>Tipo provável</dt><dd>${esc(id.tipo)}</dd>${id.modelo ? `<dt>Modelo possível</dt><dd>${esc(id.modelo)}</dd>` : ''}<dt>Fabricante</dt><dd>${esc(id.fabricante)}</dd><dt>Padrão</dt><dd>${esc(id.padrao)}</dd><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')} · ${esc(id.uid)}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>
+    <p class="dica" style="margin-bottom:8px">Tipo, modelo e fabricante são estimados pelo número de série e pelo espaço usado. O navegador não lê o modelo exato do chip.</p>` +
     (ultima.registros.length ? ultima.registros.map((n, i) => linhaRegistro(n, { acoes: d =>
       (d.href ? `<a class="ico-btn" href="${esc(d.href)}" target="_blank" rel="noopener" aria-label="Abrir">${ic('abrir')}</a>` : '') +
       (d.copia ? `<button class="ico-btn" type="button" data-acao="copiar-texto" data-i="${i}" aria-label="Copiar conteúdo">${ic('copiar')}</button>` : '') })).join('')
@@ -616,7 +641,7 @@ function desenharLeitura() {
 function desenharSalvos() {
   $('#perfis').innerHTML = perfis.length ? perfis.map((p, i) => `<div class="reg"><span class="selo">${ic('salvos')}</span><div><div class="tit">${esc(p.nome)}</div><div class="det">${plural(p.itens.length, 'registro', 'registros')} · ${esc(new Date(p.quando).toLocaleDateString('pt-BR'))}</div></div><div class="acoes"><button class="ico-btn" type="button" data-acao="abrir-perfil" data-i="${i}" aria-label="Carregar em Gravar">${ic('gravar')}</button><button class="ico-btn" type="button" data-acao="apagar-perfil" data-i="${i}" aria-label="Apagar perfil">${ic('lixo')}</button></div></div>`).join('')
     : '<p class="vazio">Nenhum perfil salvo. Monte uma lista em Gravar e toque em Salvar esta lista como perfil.</p>';
-  $('#historico').innerHTML = historico.length ? historico.map((h, i) => { const d = h.registros[0] ? descrever(h.registros[0]) : null; return `<div class="reg"><span class="selo">${ic(d ? d.icone : 'vazio')}</span><div><div class="tit">${esc(d ? d.tit.slice(0, 80) : 'Etiqueta vazia')}</div><div class="det">${esc(h.serial || 'sem série')} · ${esc(new Date(h.quando).toLocaleString('pt-BR'))}</div></div><div class="acoes"><button class="ico-btn" type="button" data-acao="abrir-leitura" data-i="${i}" aria-label="Ver leitura">${ic('abrir')}</button></div></div>`; }).join('')
+  $('#historico').innerHTML = historico.length ? historico.map((h, i) => { const d = h.registros[0] ? descrever(h.registros[0]) : null; return `<div class="reg"><span class="selo">${ic(d ? d.icone : 'vazio')}</span><div><div class="tit">${esc(d ? d.tit.slice(0, 80) : 'Etiqueta vazia')}</div><div class="det">${esc(identificar(h.serial, h.registros).tipo)} · ${esc(h.serial || 'sem série')} · ${esc(new Date(h.quando).toLocaleString('pt-BR'))}</div></div><div class="acoes"><button class="ico-btn" type="button" data-acao="abrir-leitura" data-i="${i}" aria-label="Ver leitura">${ic('abrir')}</button></div></div>`; }).join('')
     : '<p class="vazio">As etiquetas que você ler aparecem aqui.</p>';
   $('#btn-limpar-hist').hidden = !historico.length;
   $('#btn-exportar').disabled = !perfis.length;
