@@ -75,6 +75,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2"/></symbol>
 <symbol id="i-planilha" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
 <symbol id="i-modelo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+<symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 3v14M12 3l-2.5 3M12 3l2.5 3M7 9v3l5 3M17 8v4l-5 3"/><circle cx="12" cy="19" r="2"/><rect x="15.5" y="5" width="3" height="3"/><circle cx="7" cy="8" r="1.2"/></symbol>
 <symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
 </svg>
 
@@ -195,11 +196,18 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 .ferr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}
 .ferr p{font-size:14px;color:var(--muted)}
 .ferr .btn{grid-column:1/-1;margin-top:8px}
+.dica a{color:var(--accent)}
+.hexa{font:400 12px/1.5 var(--mono);white-space:pre;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:46vh;overflow-y:auto}
 .limites{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
 .rodape{font:400 12px var(--mono);color:var(--muted);text-align:center;padding-top:6px}
 </style>
 <section class="vista" id="v-ferramentas" hidden>
   <div><h1>Ferramentas</h1><p class="sub">Copiar, apagar e proteger etiquetas.</p></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-usb"/></svg></span><div><h3>Leitor USB no computador</h3><p id="usb-estado">Use um leitor de mesa, como o ACR122U, com o programa Tagconecta Ponte aberto no computador.</p></div>
+    <button class="btn largo" type="button" data-acao="usb-conectar" id="btn-usb">Conectar leitor USB</button>
+    <button class="btn largo" type="button" data-acao="usb-memoria" id="btn-usb-mem" hidden>Ler memória bruta da etiqueta</button>
+    <p class="dica" id="usb-ajuda" style="grid-column:1/-1">No computador: instale o Python, baixe <a href="ponte/tagconecta_ponte.py" download>tagconecta_ponte.py</a> e, no Windows, <a href="ponte/iniciar_ponte_windows.bat" download>iniciar_ponte_windows.bat</a> na mesma pasta. Abra o arquivo .bat, deixe a janela aberta e toque em Conectar. No celular, o app continua usando o NFC do aparelho.</p>
+  </div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-copiar"/></svg></span><div><h3>Copiar etiqueta</h3><p>Lê uma etiqueta e grava o mesmo conteúdo em quantas outras você quiser.</p></div><button class="btn largo" type="button" data-acao="copiar">Copiar etiqueta</button></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-infinito"/></svg></span><div><h3>Cópia infinita</h3><p>Lê uma etiqueta e vai gravando em cada etiqueta que você aproximar, sem tocar na tela, até você parar.</p></div><button class="btn largo" type="button" data-acao="copia-infinita">Começar cópia infinita</button></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-regua"/></svg></span><div><h3>Medir memória da etiqueta</h3><p>Descobre se a etiqueta tem capacidade de NTAG213, 215 ou 216 gravando dados de teste e regravando o conteúdo original no fim.</p></div><button class="btn largo" type="button" data-acao="medir">Medir memória</button></div>
@@ -641,7 +649,7 @@ const nfcReal = {
 };
 let emQuadro = false; try { emQuadro = window.self !== window.top; } catch (_) { emQuadro = true; }
 const temNfc = 'NDEFReader' in window && !emQuadro;
-const nfc = temNfc ? nfcReal : nfcDemo;
+let nfc = temNfc ? nfcReal : nfcDemo;
 const motivoDemo = temNfc ? '' : (emQuadro ? 'Nesta prévia o navegador bloqueia o NFC. Para gravar de verdade, hospede o arquivo em um endereço HTTPS e abra no Chrome do Android.'
   : (!window.isSecureContext ? 'O NFC só funciona em endereço HTTPS. Hospede o arquivo com HTTPS e abra no Chrome do Android.' : 'Este navegador não tem NFC pela web. Abra no Chrome do Android com o NFC ligado.'));
 function mensagemErro(e) {
@@ -651,9 +659,183 @@ function mensagemErro(e) {
     case 'NotReadableError': return 'O NFC está desligado ou sem permissão. Ligue o NFC nas configurações do Android e tente de novo.';
     case 'NetworkError': return 'A transferência falhou. Mantenha a etiqueta encostada até o fim. Se repetir, o conteúdo pode ser maior que a memória da etiqueta.';
     case 'DataError': return 'Não foi possível ler. A etiqueta pode não ser NDEF ou saiu de perto cedo demais.';
+    case 'PonteError': return 'A conexão com o programa do leitor USB caiu. Abra o Tagconecta Ponte no computador e conecte de novo.';
+    case 'SemLeitorError': return 'Nenhum leitor USB encontrado. Confira o cabo e se o leitor aparece no sistema.';
+    case 'SemCartaoError': return 'A etiqueta saiu do leitor antes do fim. Coloque de novo e repita.';
+    case 'CapacidadeError': return 'O conteúdo não cabe nesta etiqueta' + (e.message ? ' (' + e.message + ').' : '.');
+    case 'NaoNdefError': return 'Esta etiqueta não está formatada para NDEF e o leitor não conseguiu formatar. Grave uma vez pelo celular para formatar.';
+    case 'UsbSemBloqueio': return 'O bloqueio pelo leitor USB ainda não está disponível. Use o celular para bloquear a etiqueta.';
     case 'VersaoError': return 'Esta versão do Chrome não bloqueia etiquetas. Atualize para a versão 100 ou mais nova.';
     default: return 'Algo deu errado' + (e && e.message ? ': ' + e.message : '.') ;
   }
+}
+
+/* ---------- NDEF em bytes, para o leitor USB (no celular o Chrome faz isso sozinho) ---------- */
+const URI_PRE = ['', 'http://www.', 'https://www.', 'http://', 'https://', 'tel:', 'mailto:', 'ftp://anonymous:anonymous@', 'ftp://ftp.', 'ftps://', 'sftp://', 'smb://', 'nfs://', 'ftp://', 'dav://', 'news:', 'telnet://', 'imap:', 'rtsp://', 'urn:', 'pop:', 'sip:', 'sips:', 'tftp:', 'btspp://', 'btl2cap://', 'btgoep://', 'tcpobex://', 'irdaobex://', 'file://', 'urn:epc:id:', 'urn:epc:tag:', 'urn:epc:pat:', 'urn:epc:raw:', 'urn:epc:', 'urn:nfc:'];
+function ndefDeNorms(norms) {
+  const regs = norms.map(n => {
+    let tnf, tipo = [], carga = [];
+    switch (n.recordType) {
+      case 'empty': tnf = 0; break;
+      case 'text': { const l = utf8(n.lang || 'pt'); tnf = 1; tipo = [0x54]; carga = [l.length, ...l, ...utf8(n.text)]; break; }
+      case 'url': { const u = n.text || ''; let k = 0; URI_PRE.forEach((pre, i) => { if (pre && u.startsWith(pre) && pre.length > URI_PRE[k].length) k = i; }); tnf = 1; tipo = [0x55]; carga = [k, ...utf8(u.slice(URI_PRE[k].length))]; break; }
+      case 'absolute-url': tnf = 3; tipo = Array.from(utf8(n.text)); break;
+      case 'mime': tnf = 2; tipo = Array.from(utf8(n.mediaType)); carga = Array.from(deHex(n.hex)); break;
+      case 'smart-poster': tnf = 1; tipo = [0x53, 0x70]; carga = Array.from(ndefDeNorms(n.nested || [])); break;
+      case 'unknown': tnf = 5; carga = Array.from(deHex(n.hex)); break;
+      default: if (n.recordType[0] === ':') { tnf = 1; tipo = Array.from(utf8(n.recordType.slice(1))); } else { tnf = 4; tipo = Array.from(utf8(n.recordType)); } carga = Array.from(deHex(n.hex));
+    }
+    return { tnf, tipo, carga };
+  });
+  if (!regs.length) regs.push({ tnf: 0, tipo: [], carga: [] });
+  const out = [];
+  regs.forEach((r, i) => {
+    const curto = r.carga.length < 256, c = r.carga.length;
+    out.push((i === 0 ? 0x80 : 0) | (i === regs.length - 1 ? 0x40 : 0) | (curto ? 0x10 : 0) | r.tnf, r.tipo.length);
+    if (curto) out.push(c); else out.push(c >>> 24, (c >> 16) & 255, (c >> 8) & 255, c & 255);
+    r.tipo.forEach(x => out.push(x)); r.carga.forEach(x => out.push(x));
+  });
+  return new Uint8Array(out);
+}
+function normsDeNdef(b) {
+  const norms = []; let i = 0;
+  while (i + 2 < b.length || (i + 2 === b.length && !(b[i] & 7))) {
+    const cab = b[i++], tnf = cab & 7, tl = b[i++];
+    let pl; if (cab & 0x10) pl = b[i++]; else { pl = ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0; i += 4; }
+    const il = cab & 0x08 ? b[i++] : 0;
+    if (i + tl + il + pl > b.length) break;
+    const t = decod(b.subarray(i, i + tl)); i += tl + il;
+    const carga = b.subarray(i, i + pl); i += pl;
+    let n;
+    if (tnf === 0) n = { recordType: 'empty' };
+    else if (tnf === 1 && t === 'T') { const st = carga[0] || 0, ll = st & 63; n = { recordType: 'text', lang: decod(carga.subarray(1, 1 + ll)) || 'pt', text: decod(carga.subarray(1 + ll), st & 0x80 ? 'utf-16be' : 'utf-8') }; }
+    else if (tnf === 1 && t === 'U') n = { recordType: 'url', text: (URI_PRE[carga[0]] || '') + decod(carga.subarray(1)) };
+    else if (tnf === 1 && t === 'Sp') n = { recordType: 'smart-poster', nested: normsDeNdef(carga) };
+    else if (tnf === 1) n = { recordType: ':' + t, hex: paraHex(carga) };
+    else if (tnf === 2) n = { recordType: 'mime', mediaType: t, hex: paraHex(carga) };
+    else if (tnf === 3) n = { recordType: 'absolute-url', text: t };
+    else if (tnf === 4) n = { recordType: t, hex: paraHex(carga) };
+    else n = { recordType: 'unknown', hex: paraHex(carga) };
+    norms.push(n);
+    if (cab & 0x40) break;
+  }
+  return norms.length === 1 && norms[0].recordType === 'empty' ? [] : norms;
+}
+
+/* ---------- Leitor USB pelo programa Tagconecta Ponte (WebSocket local no computador) ---------- */
+const PONTE_URL = 'ws://127.0.0.1:27123';
+const usb = { ws: null, ligado: false, leitores: [], leitor: '', presente: false, uid: '', vez: 0, seq: 0, pend: new Map(), ouvintes: new Set() };
+const ERROS_PONTE = { sem_leitor: 'SemLeitorError', sem_cartao: 'SemCartaoError', nao_cabe: 'CapacidadeError', somente_leitura: 'NotAllowedError', nao_ndef: 'NaoNdefError', nao_suportado: 'NotSupportedError', io: 'NetworkError' };
+const serieDeUid = h => (String(h || '').match(/../g) || []).join(':').toLowerCase();
+function conectarPonte() {
+  return new Promise((ok, falha) => {
+    let ws, pronto = false;
+    try { ws = new WebSocket(PONTE_URL); } catch (e) { falha(e); return; }
+    const limite = setTimeout(() => { try { ws.close(); } catch (_) {} }, 5000);
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+      if (m.t === 'ola' || m.t === 'estado') {
+        usb.leitores = m.leitores || []; usb.leitor = m.leitor || ''; usb.presente = !!m.presente; usb.uid = m.uid || ''; usb.vez = m.vez || 0;
+        if (m.t === 'ola') { clearTimeout(limite); pronto = true; usb.ws = ws; usb.ligado = true; ok(m); }
+        usb.ouvintes.forEach(f => f()); atualizarModo();
+      } else if (m.id && usb.pend.has(m.id)) {
+        const p = usb.pend.get(m.id); usb.pend.delete(m.id);
+        if (m.ok) p.ok(m); else p.falha(new DOMException(m.erro === 'nao_cabe' ? (m.detalhe || '') : '', ERROS_PONTE[m.erro] || 'NetworkError'));
+      }
+    };
+    ws.onclose = () => {
+      clearTimeout(limite);
+      const era = usb.ligado;
+      usb.ligado = false; usb.ws = null; usb.presente = false;
+      usb.pend.forEach(p => p.falha(erroNfc('PonteError'))); usb.pend.clear();
+      usb.ouvintes.forEach(f => f());
+      if (!pronto) falha(new Error('sem ponte')); else if (era) { atualizarModo(); avisar('Leitor USB desconectado.'); }
+    };
+  });
+}
+function usbPedir(t, extra) {
+  return new Promise((ok, falha) => {
+    if (!usb.ligado) { falha(erroNfc('PonteError')); return; }
+    const id = ++usb.seq; usb.pend.set(id, { ok, falha });
+    usb.ws.send(JSON.stringify(Object.assign({ id, t }, extra || {})));
+  });
+}
+function usbEsperar(s, condicao) {
+  return new Promise((ok, falha) => {
+    const fim = (f, v) => { usb.ouvintes.delete(olhar); f(v); };
+    const olhar = () => { if (!usb.ligado) fim(falha, erroNfc('PonteError')); else if (condicao()) fim(ok); };
+    s.addEventListener('abort', () => fim(falha, new DOMException('Cancelado', 'AbortError')), { once: true });
+    usb.ouvintes.add(olhar); olhar();
+  });
+}
+const usbLer = async () => { const r = await usbPedir('ler'); return { serial: serieDeUid(r.uid), registros: normsDeNdef(deHex(r.ndef || '')), info: r.info }; };
+const usbGravar = norms => usbPedir('gravar', { ndef: paraHex(ndefDeNorms(norms)) });
+const nfcUsb = {
+  async ler(s) { await usbEsperar(s, () => usb.presente); return usbLer(); },
+  async gravar(norms, op, s) {
+    await usbEsperar(s, () => usb.presente);
+    if (!op.overwrite && (await usbLer()).registros.length) throw erroNfc('NotAllowedError');
+    await usbGravar(norms);
+  },
+  async gravarConferir(norms, op, s, fase) {
+    await this.gravar(norms, op, s);
+    fase('Gravado. Lendo de volta para conferir…', 'Concluir sem conferir');
+    const lido = await usbLer();
+    return { ok: igual(lido.registros, norms), lido };
+  },
+  async abrir(s) {
+    let vez = -1;
+    return { toque: async () => { await usbEsperar(s, () => usb.presente && usb.vez !== vez); vez = usb.vez; return usbLer(); }, escrever: norms => usbGravar(norms) };
+  },
+  async serie(s, h) {
+    let vez = -1, ultimo = null;
+    while (!h.fim()) {
+      await usbEsperar(s, () => usb.presente && usb.vez !== vez); vez = usb.vez;
+      const serial = serieDeUid(usb.uid);
+      if (serial && serial === ultimo) continue;
+      const norms = h.norms(serial);
+      if (!norms) break;
+      try { await usbGravar(norms); ultimo = serial; h.feito(serial, null); }
+      catch (e) { if (e && e.name === 'PonteError') throw e; h.feito(serial, e); }
+    }
+  },
+  async inventario(s, aCada) {
+    let vez = -1;
+    for (;;) {
+      await usbEsperar(s, () => usb.presente && usb.vez !== vez); vez = usb.vez;
+      try { aCada(await usbLer()); } catch (e) { if (e && e.name === 'PonteError') throw e; aCada({ serial: serieDeUid(usb.uid), registros: [] }); }
+    }
+  },
+  async bloquear() { throw erroNfc('UsbSemBloqueio'); }
+};
+function atualizarModo() {
+  nfc = usb.ligado ? nfcUsb : temNfc ? nfcReal : nfcDemo;
+  const st = $('#nfc-status'), aviso = $('#aviso');
+  st.textContent = usb.ligado ? 'Leitor USB' : temNfc ? 'NFC pronto' : 'Demonstração';
+  st.className = 'pilula ' + (usb.ligado || temNfc ? 'ok' : 'demo');
+  if (usb.ligado || temNfc) aviso.hidden = true;
+  else { aviso.innerHTML = '<b>Modo demonstração.</b> ' + esc(motivoDemo) + ' Enquanto isso, os botões simulam uma etiqueta virtual. No computador, conecte um leitor USB em Ferramentas.'; aviso.hidden = false; }
+  $('#usb-estado').textContent = usb.ligado ? (usb.leitor ? 'Conectado: ' + usb.leitor + '. ' + (usb.presente ? 'Etiqueta no leitor: ' + serieDeUid(usb.uid) + '.' : 'Nenhuma etiqueta no leitor.') : 'Programa conectado, mas nenhum leitor USB foi encontrado. Confira o cabo.')
+    : 'Use um leitor de mesa, como o ACR122U, com o programa Tagconecta Ponte aberto no computador.';
+  $('#btn-usb').textContent = usb.ligado ? 'Desconectar leitor USB' : 'Conectar leitor USB';
+  $('#btn-usb-mem').hidden = !usb.ligado;
+}
+async function alternarUsb() {
+  if (usb.ligado) { guarda.por('tagconecta.usb', 0); usb.ws.close(); return; }
+  if (emQuadro) { avisar('Nesta prévia o navegador bloqueia a conexão com o leitor. Abra o endereço publicado no computador.'); return; }
+  $('#btn-usb').disabled = true;
+  try { await conectarPonte(); guarda.por('tagconecta.usb', 1); avisar(usb.leitor ? 'Leitor USB conectado.' : 'Programa conectado, mas sem leitor USB.'); }
+  catch (_) { avisar('Não encontrei o Tagconecta Ponte. Abra o programa no computador e, se o navegador pedir, permita o acesso à rede local.'); }
+  $('#btn-usb').disabled = false;
+}
+async function lerMemoriaUsb() {
+  try {
+    if (!usb.presente) { avisar('Coloque uma etiqueta no leitor USB.'); return; }
+    const r = await usbPedir('memoria'), b = deHex(r.paginas), linhas = [];
+    for (let p = 0; p * 4 < b.length; p++) { const q = b.subarray(p * 4, p * 4 + 4); linhas.push(String(p).padStart(3, '0') + '  ' + Array.from(q, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' ') + '  ' + Array.from(q, x => x >= 32 && x < 127 ? String.fromCharCode(x) : '.').join('')); }
+    lerMemoriaUsb.texto = linhas.join('\n');
+    abrirFolha(topoFolha('Memória bruta') + `<p class="dica">${esc(r.info.tipo)} · ${r.total} páginas de 4 bytes. Página, bytes em hexadecimal e texto.</p><div class="hexa">${esc(lerMemoriaUsb.texto)}</div><button class="btn largo" type="button" data-acao="copiar-memoria">${ic('copiar')}Copiar</button>`);
+  } catch (e) { avisar(mensagemErro(e)); }
 }
 
 /* ---------- Estado ---------- */
@@ -694,10 +876,10 @@ function desenharLista() {
 function desenharLeitura() {
   const el = $('#leitura');
   if (!ultima) return;
-  const total = totalBytes(ultima.registros), id = identificar(ultima.serial, ultima.registros);
+  const total = totalBytes(ultima.registros), id = identificar(ultima.serial, ultima.registros), inf = ultima.info;
   el.innerHTML = `<h2>Última leitura</h2>
-    <dl class="ficha"><dt>Tipo provável</dt><dd>${esc(id.tipo)}</dd>${id.modelo ? `<dt>${id.medido ? 'Modelo medido' : 'Modelo possível'}</dt><dd>${esc(id.modelo)}</dd>` : ''}<dt>Fabricante</dt><dd>${esc(id.fabricante)}</dd><dt>Padrão</dt><dd>${esc(id.padrao)}</dd><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')} · ${esc(id.uid)}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>
-    <p class="dica" style="margin-bottom:8px">${id.medido ? 'O modelo vem do teste de memória feito nesta etiqueta. Tipo e fabricante são estimados pelo número de série.' : 'Tipo, modelo e fabricante são estimados pelo número de série e pelo espaço usado. Para confirmar o modelo, use Medir memória em Ferramentas.'}</p>` +
+    <dl class="ficha">${inf ? `<dt>Chip</dt><dd>${esc(inf.tipo)}${inf.exato ? ' · lido do chip' : ' · pelo tamanho'}</dd><dt>Memória</dt><dd>${inf.formatada ? inf.memoria + ' bytes de dados' : 'sem formatação NDEF'} · ${inf.gravavel ? 'gravável' : 'somente leitura'}</dd>` : `<dt>Tipo provável</dt><dd>${esc(id.tipo)}</dd>`}${id.modelo && !inf ? `<dt>${id.medido ? 'Modelo medido' : 'Modelo possível'}</dt><dd>${esc(id.modelo)}</dd>` : ''}<dt>Fabricante</dt><dd>${esc(id.fabricante)}</dd><dt>Padrão</dt><dd>${esc(id.padrao)}</dd><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')} · ${esc(id.uid)}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>
+    <p class="dica" style="margin-bottom:8px">${inf ? 'Chip e memória vieram do leitor USB. Fabricante e padrão são estimados pelo número de série.' : id.medido ? 'O modelo vem do teste de memória feito nesta etiqueta. Tipo e fabricante são estimados pelo número de série.' : 'Tipo, modelo e fabricante são estimados pelo número de série e pelo espaço usado. Para confirmar o modelo, use Medir memória em Ferramentas.'}</p>` +
     (ultima.registros.length ? ultima.registros.map((n, i) => linhaRegistro(n, { acoes: d =>
       (d.href ? `<a class="ico-btn" href="${esc(d.href)}" target="_blank" rel="noopener" aria-label="Abrir">${ic('abrir')}</a>` : '') +
       (qrDe(n) ? `<button class="ico-btn" type="button" data-acao="qr-leitura" data-i="${i}" aria-label="Mostrar QR Code">${ic('qr')}</button>` : '') +
@@ -770,12 +952,12 @@ function estadoOp(estado, texto, botoes) {
   $('#op-btns').innerHTML = botoes.map((b, i) => `<button class="btn largo ${b.pri ? 'pri' : ''}" type="button" data-acao="op" data-i="${i}">${esc(b.r)}</button>`).join('');
 }
 function fecharOp() { if (controle) controle.abort(); controle = null; $('#veu-op').hidden = true; }
-const dicaEspera = temNfc ? 'Encoste a etiqueta na traseira do celular e segure até terminar.' : 'Demonstração: simulando uma etiqueta virtual.';
+const dicaEspera = () => nfc === nfcUsb ? 'Coloque a etiqueta sobre o leitor USB e deixe até terminar.' : temNfc ? 'Encoste a etiqueta na traseira do celular e segure até terminar.' : 'Demonstração: simulando uma etiqueta virtual.';
 function operar(o) {
   $('#op-tit').textContent = o.titulo;
   $('#veu-op').hidden = false;
   const tentar = async () => {
-    estadoOp('espera', (o.espera ? o.espera + ' ' : '') + dicaEspera, [{ r: 'Cancelar', f: fecharOp }]);
+    estadoOp('espera', (o.espera ? o.espera + ' ' : '') + dicaEspera(), [{ r: 'Cancelar', f: fecharOp }]);
     const meu = controle = new AbortController();
     try {
       const res = await o.acao(meu.signal, (texto, rotulo, f) => { if (meu === controle) estadoOp('espera', texto, [{ r: rotulo || 'Cancelar', f: f || fecharOp }]); });
@@ -811,6 +993,7 @@ function gravarLista() {
 }
 function registrarLeitura(res) {
   ultima = { serial: res.serial, registros: res.registros, quando: Date.now() };
+  if (res.info) { ultima.info = res.info; const c = Object.keys(CLASSES).find(k => CLASSES[k].nome === res.info.tipo); if (c && res.serial) { modelos[res.serial] = c; guarda.por('tagconecta.modelos', modelos); } }
   historico.unshift(ultima); historico = historico.slice(0, 15); guarda.por(CH.historico, historico);
   desenharLeitura(); desenharSalvos();
 }
@@ -884,12 +1067,12 @@ function folhaMedir() {
   abrirFolha(topoFolha('Medir memória') + `<p>O teste grava dados temporários na etiqueta e, no fim, regrava o conteúdo que estava nela. Leva alguns segundos e pode pedir para afastar e encostar de novo.</p><p class="dica">Antes de começar, o conteúdo atual é guardado em Salvos, Leituras recentes. Se o teste for interrompido, você recupera por lá. Etiquetas bloqueadas não são alteradas.</p><button class="btn pri largo" type="button" data-acao="confirmar-medir">${ic('regua')}Começar o teste</button><button class="btn largo" type="button" data-acao="fechar-folha">Cancelar</button>`);
 }
 /* ---------- Dados variáveis: {coluna} da planilha, {uid} da etiqueta e {n} do contador ---------- */
-const TEM_VAR = /\{[^{}\s][^{}]*\}/;
+const TEM_VAR = /\{[A-Za-zÀ-ÿ_][\wÀ-ÿ .-]*\}/, VARS = /\{([A-Za-zÀ-ÿ_][\wÀ-ÿ .-]*)\}/g;   /* nome de coluna entre chaves; JSON como {\"a\":1} não conta */
 const temVariavel = it => it.kind !== 'bruto' && Object.values(it.f).some(v => typeof v === 'string' && TEM_VAR.test(v));
 function aplicarVars(item, vars) {
   if (item.kind === 'bruto') return item;
   const f = {};
-  Object.keys(item.f).forEach(k => { const v = item.f[k]; f[k] = typeof v === 'string' ? v.replace(/\{([^{}]+)\}/g, (t, nome) => { const c = nome.trim().toLowerCase(); return c in vars ? vars[c] : t; }) : v; });
+  Object.keys(item.f).forEach(k => { const v = item.f[k]; f[k] = typeof v === 'string' ? v.replace(VARS, (t, nome) => { const c = nome.trim().toLowerCase(); return c in vars ? vars[c] : t; }) : v; });
   return { kind: item.kind, f };
 }
 function normsPara(vars) {
@@ -907,7 +1090,7 @@ function normsPara(vars) {
   return { norms };
 }
 const varsDaEtiqueta = (serial, n) => ({ uid: String(serial || '').replace(/[^0-9a-f]/gi, '').toUpperCase(), serial: serial || '', n: String(n) });
-const variaveisUsadas = () => { const u = new Set(); lista.forEach(it => { if (it.kind !== 'bruto') Object.values(it.f).forEach(v => { if (typeof v === 'string') (v.match(/\{([^{}]+)\}/g) || []).forEach(m => u.add(m.slice(1, -1).trim().toLowerCase())); }); }); return Array.from(u); };
+const variaveisUsadas = () => { const u = new Set(); lista.forEach(it => { if (it.kind !== 'bruto') Object.values(it.f).forEach(v => { if (typeof v === 'string') (v.match(VARS) || []).forEach(m => u.add(m.slice(1, -1).trim().toLowerCase())); }); }); return Array.from(u); };
 function lerCsv(texto) {
   texto = String(texto || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const primeira = texto.split('\n')[0] || '';
@@ -966,7 +1149,7 @@ function gravarEmSerie(titulo, dados, fixos) {
   };
   const encerrar = () => { relatorio = { titulo, cab, linhas: linhasRel, n, falhas, total }; folhaRelatorio(); };
   operar({ titulo, fechar: true, depois: encerrar,
-    acao: (s, f) => { fase = t => f(t, 'Parar', () => { fecharOp(); encerrar(); }); fase((dados ? `Aproxime a etiqueta da linha 1 de ${total}. ` : 'Aproxime as etiquetas, uma de cada vez. ') + dicaEspera); return nfc.serie(s, h); } });
+    acao: (s, f) => { fase = t => f(t, 'Parar', () => { fecharOp(); encerrar(); }); fase((dados ? `Aproxime a etiqueta da linha 1 de ${total}. ` : 'Aproxime as etiquetas, uma de cada vez. ') + dicaEspera()); return nfc.serie(s, h); } });
 }
 function folhaRelatorio() {
   const r = relatorio; if (!r) return;
@@ -1011,7 +1194,7 @@ function lerEmSerie() {
   let novas = 0, total = 0;
   operar({ titulo: 'Leitura em série', sucesso: () => '', acao: (s, f) => {
     const fase = t => f(t, 'Parar', () => { fecharOp(); avisar(plural(novas, 'etiqueta nova', 'etiquetas novas') + ' no inventário.'); });
-    fase('Aproxime as etiquetas, uma de cada vez. ' + dicaEspera);
+    fase('Aproxime as etiquetas, uma de cada vez. ' + dicaEspera());
     return nfc.inventario(s, t => { total++; if (somarInventario(t.serial, t.registros)) novas++; vibrar(); desenharInventario(); fase(`${plural(novas, 'etiqueta nova', 'etiquetas novas')} em ${plural(total, 'leitura', 'leituras')}. Aproxime a próxima.`); });
   } });
 }
@@ -1105,7 +1288,10 @@ const ACOES = {
   'exportar-inventario': () => entregarArquivo('tagconecta-inventario.csv', paraCsv(['serie', 'tipo', 'registros', 'bytes', 'conteudo', 'ultima leitura', 'vezes'], inventario.map(e => [e.serial, e.tipo, e.registros, e.bytes, e.conteudo, new Date(e.quando).toLocaleString('pt-BR'), e.vezes])), 'text/csv'),
   'limpar-inventario': () => { inventario = []; desenharInventario(); },
   'copia-infinita': copiaInfinita,
-  medir: folhaMedir,
+  medir: () => { if (nfc === nfcUsb) avisar('Com o leitor USB, o chip e a memória já aparecem em Ler etiqueta.'); else folhaMedir(); },
+  'usb-conectar': alternarUsb,
+  'usb-memoria': lerMemoriaUsb,
+  'copiar-memoria': () => navigator.clipboard.writeText(lerMemoriaUsb.texto || '').then(() => avisar('Copiado.'), () => avisar('O navegador não deixou copiar.')),
   'confirmar-medir': () => { fecharFolha(); medirEtiqueta(); },
   'exportar-perfis': exportarPerfis,
   'importar-perfis': () => { const i = $('#arq-perfis'); i.value = ''; i.click(); },
@@ -1157,10 +1343,9 @@ $('#f-usb').addEventListener('keydown', ev => {
 window.addEventListener('hashchange', mostrarVista);
 
 /* ---------- Início ---------- */
-const st = $('#nfc-status');
-st.textContent = temNfc ? 'NFC pronto' : 'Demonstração';
-st.className = 'pilula ' + (temNfc ? 'ok' : 'demo');
-if (!temNfc) { const a = $('#aviso'); a.innerHTML = '<b>Modo demonstração.</b> ' + esc(motivoDemo) + ' Enquanto isso, os botões simulam uma etiqueta virtual.'; a.hidden = false; }
+atualizarModo();
+if (emQuadro) $('#usb-ajuda').textContent = 'O leitor USB funciona no endereço publicado, aberto no Chrome ou Edge do computador com o programa Tagconecta Ponte.';
+else if (!temNfc && guarda.ler('tagconecta.usb', 0)) conectarPonte().catch(() => {});
 desenharLista(); desenharSalvos(); desenharInventario(); mostrarVista();
 if ('serviceWorker' in navigator && !emQuadro && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
