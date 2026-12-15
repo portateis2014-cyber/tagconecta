@@ -71,6 +71,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <symbol id="i-infinito" viewBox="0 0 24 24"><path d="M7.5 9a3 3 0 1 0 0 6c2 0 3-1.5 4.5-3s2.5-3 4.5-3a3 3 0 1 1 0 6c-2 0-3-1.5-4.5-3S9.5 9 7.5 9z"/></symbol>
 <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
 <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
+<symbol id="i-regua" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2"/></symbol>
 <symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
 </svg>
 
@@ -189,6 +190,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
   <div><h1>Ferramentas</h1><p class="sub">Copiar, apagar e proteger etiquetas.</p></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-copiar"/></svg></span><div><h3>Copiar etiqueta</h3><p>Lê uma etiqueta e grava o mesmo conteúdo em quantas outras você quiser.</p></div><button class="btn largo" type="button" data-acao="copiar">Copiar etiqueta</button></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-infinito"/></svg></span><div><h3>Cópia infinita</h3><p>Lê uma etiqueta e vai gravando em cada etiqueta que você aproximar, sem tocar na tela, até você parar.</p></div><button class="btn largo" type="button" data-acao="copia-infinita">Começar cópia infinita</button></div>
+  <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-regua"/></svg></span><div><h3>Medir memória da etiqueta</h3><p>Descobre se a etiqueta tem capacidade de NTAG213, 215 ou 216 gravando dados de teste e regravando o conteúdo original no fim.</p></div><button class="btn largo" type="button" data-acao="medir">Medir memória</button></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-borracha"/></svg></span><div><h3>Apagar etiqueta</h3><p>Remove todos os registros e deixa a etiqueta vazia e formatada, pronta para gravar de novo.</p></div><button class="btn largo" type="button" data-acao="apagar">Apagar etiqueta</button></div>
   <div class="cartao ferr"><span class="selo"><svg class="ic"><use href="#i-cadeado"/></svg></span><div><h3>Bloquear contra gravação</h3><p>Deixa a etiqueta somente leitura. Não dá para desfazer: grave e confira o conteúdo antes.</p></div><button class="btn perigo largo" type="button" data-acao="bloquear">Bloquear etiqueta</button></div>
   <div class="cartao"><h3>O que só um app nativo faz</h3>
@@ -469,6 +471,8 @@ function deNdef(r) {
   return n;
 }
 /* Identificação pelo número de série: o navegador não informa o modelo do chip, então isto é uma estimativa. */
+const CLASSES = { ul: { nome: 'MIFARE Ultralight ou NTAG210', max: 'cerca de 46 bytes' }, 212: { nome: 'NTAG212', max: 'cerca de 120 bytes' }, 213: { nome: 'NTAG213', max: '137 bytes' }, 215: { nome: 'NTAG215', max: '492 bytes' }, 216: { nome: 'NTAG216', max: '868 bytes' }, maior: { nome: 'etiqueta maior que a NTAG216', max: 'mais de 868 bytes' } };
+let modelos = guarda.ler('tagconecta.modelos', {});
 const FABRICANTES = { 0x02: 'STMicroelectronics', 0x04: 'NXP Semiconductors', 0x05: 'Infineon', 0x07: 'Texas Instruments', 0x16: 'EM Microelectronic', 0x1d: 'Shanghai Fudan', 0x1f: 'Melexis', 0x25: 'Innovision', 0x2e: 'Broadcom', 0x39: 'Silicon Craft' };
 function identificar(serial, registros) {
   const b = (String(serial || '').match(/[0-9a-f]{2}/gi) || []).map(h => parseInt(h, 16));
@@ -490,6 +494,8 @@ function identificar(serial, registros) {
     else { r.fabricante = 'Sony ou compatível'; r.tipo = 'FeliCa'; r.padrao = 'JIS X 6319-4 · NFC Forum Tipo 3'; }
   } else if (b.length === 10) { r.fabricante = fab(b[0]); r.tipo = 'Etiqueta ISO 14443-A com série de 10 bytes'; r.padrao = 'ISO 14443-A'; }
   if (!r.modelo && usado > 137) r.modelo = 'memória de pelo menos ' + usado + ' bytes';
+  const med = serial && CLASSES[modelos[serial]];
+  if (med) { r.medido = true; r.modelo = (b.length === 7 && b[0] === 0x04 ? med.nome : 'capacidade de ' + med.nome) + ' · ' + med.max + ' úteis'; }
   return r;
 }
 const normDe = item => item.kind === 'bruto' ? item.norm : TIPOS[item.kind].norm(item.f);
@@ -515,6 +521,12 @@ const nfcDemo = {
     fase('Gravado. Lendo de volta para conferir…', 'Concluir sem conferir');
     await pausa(900, s);
     return { ok: true, lido: { serial: virtual.serial, registros: JSON.parse(JSON.stringify(virtual.registros)) } };
+  },
+  async abrir(s) {
+    return {
+      toque: async () => { await pausa(900, s); return { serial: virtual.serial, registros: JSON.parse(JSON.stringify(virtual.registros)) }; },
+      escrever: async norms => { await pausa(500, s); if (virtual.bloqueada) throw erroNfc('NotAllowedError'); if (totalBytes(norms) > 492) throw erroNfc('NetworkError'); virtual.registros = JSON.parse(JSON.stringify(norms.filter(n => n.recordType !== 'empty'))); }
+    };
   },
   async serie(norms, s, aCada) {
     for (;;) { await pausa(1600, s); if (virtual.bloqueada) aCada(erroNfc('NotAllowedError')); else { virtual.registros = JSON.parse(JSON.stringify(norms)); aCada(null); } }
@@ -554,6 +566,19 @@ const nfcReal = {
       acordar = null;
       if (ultimo === visto && !pediu) { pediu = true; fase('Gravado. Afaste a etiqueta e encoste de novo para conferir o conteúdo.', 'Concluir sem conferir'); }
     }
+  },
+  /* Sessão com leitura ligada: toque() espera um novo encosto da etiqueta; escrever() grava (na hora, ou no próximo encosto se a etiqueta saiu). */
+  async abrir(s) {
+    const r = new NDEFReader();
+    let visto = null, acordar = null;
+    r.addEventListener('reading', ev => { visto = { serial: ev.serialNumber || '', registros: Array.from(ev.message.records).map(deNdef) }; if (acordar) acordar(); });
+    const cancelado = new Promise((_, falha) => s.addEventListener('abort', () => falha(new DOMException('Cancelado', 'AbortError')), { once: true }));
+    cancelado.catch(() => {});
+    await r.scan({ signal: s });
+    return {
+      toque: async () => { visto = null; await Promise.race([cancelado, new Promise(ok => { acordar = ok; })]); acordar = null; return visto; },
+      escrever: norms => r.write({ records: norms.map(paraGravar) }, { overwrite: true, signal: s })
+    };
   },
   /* Grava a mesma lista em cada etiqueta aproximada, até cancelar. A mesma etiqueta não é regravada duas vezes seguidas. */
   async serie(norms, s, aCada) {
@@ -630,8 +655,8 @@ function desenharLeitura() {
   if (!ultima) return;
   const total = totalBytes(ultima.registros), id = identificar(ultima.serial, ultima.registros);
   el.innerHTML = `<h2>Última leitura</h2>
-    <dl class="ficha"><dt>Tipo provável</dt><dd>${esc(id.tipo)}</dd>${id.modelo ? `<dt>Modelo possível</dt><dd>${esc(id.modelo)}</dd>` : ''}<dt>Fabricante</dt><dd>${esc(id.fabricante)}</dd><dt>Padrão</dt><dd>${esc(id.padrao)}</dd><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')} · ${esc(id.uid)}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>
-    <p class="dica" style="margin-bottom:8px">Tipo, modelo e fabricante são estimados pelo número de série e pelo espaço usado. O navegador não lê o modelo exato do chip.</p>` +
+    <dl class="ficha"><dt>Tipo provável</dt><dd>${esc(id.tipo)}</dd>${id.modelo ? `<dt>${id.medido ? 'Modelo medido' : 'Modelo possível'}</dt><dd>${esc(id.modelo)}</dd>` : ''}<dt>Fabricante</dt><dd>${esc(id.fabricante)}</dd><dt>Padrão</dt><dd>${esc(id.padrao)}</dd><dt>Número de série</dt><dd>${esc(ultima.serial || 'não informado')} · ${esc(id.uid)}</dd><dt>Conteúdo</dt><dd>${plural(ultima.registros.length, 'registro', 'registros')} · ${plural(total, 'byte', 'bytes')}</dd><dt>Lida em</dt><dd>${esc(new Date(ultima.quando).toLocaleString('pt-BR'))}</dd></dl>
+    <p class="dica" style="margin-bottom:8px">${id.medido ? 'O modelo vem do teste de memória feito nesta etiqueta. Tipo e fabricante são estimados pelo número de série.' : 'Tipo, modelo e fabricante são estimados pelo número de série e pelo espaço usado. Para confirmar o modelo, use Medir memória em Ferramentas.'}</p>` +
     (ultima.registros.length ? ultima.registros.map((n, i) => linhaRegistro(n, { acoes: d =>
       (d.href ? `<a class="ico-btn" href="${esc(d.href)}" target="_blank" rel="noopener" aria-label="Abrir">${ic('abrir')}</a>` : '') +
       (d.copia ? `<button class="ico-btn" type="button" data-acao="copiar-texto" data-i="${i}" aria-label="Copiar conteúdo">${ic('copiar')}</button>` : '') })).join('')
@@ -778,6 +803,54 @@ function copiaInfinita() {
     depois: res => { origem = res.registros; },
     seguir: { r: 'Começar a gravar cópias', f: () => { if (!origem.length) { fecharOp(); return; } gravarEmSerie(origem, 'Cópia infinita'); } } });
 }
+/* Teste de memória: grava blocos de teste de tamanhos entre as capacidades conhecidas e regrava o conteúdo original.
+   Uma falha só vale como "não coube" depois de repetida em um novo encosto, para não confundir com etiqueta que se mexeu. */
+const sonda = n => ({ recordType: 'mime', mediaType: 'application/octet-stream', hex: '00'.repeat(n - 27 < 256 ? n - 27 : n - 30) });
+async function medirMemoria(sess, fase, est) {
+  fase('Encoste a etiqueta e mantenha parada até o fim do teste.');
+  const orig = await sess.toque();
+  est.original(orig);
+  const usado = totalBytes(orig.registros);
+  const mesma = t => !orig.serial || !t.serial || t.serial === orig.serial;
+  const novoToque = async msg => { for (;;) { fase(msg); const t = await sess.toque(); if (mesma(t)) return; msg = 'Essa é outra etiqueta. Encoste a mesma do início do teste.'; } };
+  const tenta = async (norms, msg) => {
+    fase(msg);
+    const lembrete = setTimeout(() => fase('Afaste a etiqueta e encoste de novo para continuar.'), 2500);
+    try { await sess.escrever(norms); est.alterou = true; return true; }
+    catch (e) { if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) throw e; return false; }
+    finally { clearTimeout(lembrete); }
+  };
+  const cabe = async n => {
+    if (n <= usado) return true;
+    const msg = `Testando ${n} bytes. Mantenha a etiqueta parada.`;
+    if (await tenta([sonda(n)], msg)) return true;
+    await novoToque(`Confirmando ${n} bytes. Afaste a etiqueta e encoste de novo.`);
+    return await tenta([sonda(n)], msg);
+  };
+  let classe;
+  if (await cabe(300)) classe = (await cabe(700)) ? ((await cabe(1200)) ? 'maior' : '216') : '215';
+  else classe = (await cabe(132)) ? '213' : (await cabe(90)) ? '212' : 'ul';
+  let restaurado = true;
+  if (est.alterou) {
+    const volta = orig.registros.length ? orig.registros : [{ recordType: 'empty' }], msg = 'Regravando o conteúdo original. Mantenha a etiqueta parada.';
+    restaurado = await tenta(volta, msg);
+    for (let i = 0; !restaurado && i < 4; i++) { await novoToque('Falta regravar o conteúdo original. Afaste a etiqueta e encoste de novo.'); restaurado = await tenta(volta, msg); }
+    if (restaurado) est.alterou = false;
+  }
+  return { classe, restaurado, serial: orig.serial };
+}
+function medirEtiqueta() {
+  const est = { alterou: false, original: res => registrarLeitura(res) };
+  const cancelar = () => { const sujo = est.alterou; fecharOp(); if (sujo) avisar('Teste interrompido. A etiqueta pode estar com dados de teste. O conteúdo original está em Salvos, Leituras recentes.'); };
+  operar({ titulo: 'Medir memória',
+    acao: async (s, fase) => medirMemoria(await nfc.abrir(s), texto => fase(texto, 'Cancelar', cancelar), est),
+    falhou: res => !res.restaurado,
+    depois: res => { if (res.serial) { modelos[res.serial] = res.classe; guarda.por('tagconecta.modelos', modelos); } desenharLeitura(); desenharSalvos(); },
+    sucesso: res => { const c = CLASSES[res.classe]; return `Memória útil: ${c.max}. Capacidade de ${c.nome}. ` + (res.restaurado ? 'O conteúdo original foi regravado.' : 'Atenção: não consegui regravar o conteúdo original. Ele está em Salvos, Leituras recentes: abra a leitura e toque em Usar este conteúdo em Gravar.'); } });
+}
+function folhaMedir() {
+  abrirFolha(topoFolha('Medir memória') + `<p>O teste grava dados temporários na etiqueta e, no fim, regrava o conteúdo que estava nela. Leva alguns segundos e pode pedir para afastar e encostar de novo.</p><p class="dica">Antes de começar, o conteúdo atual é guardado em Salvos, Leituras recentes. Se o teste for interrompido, você recupera por lá. Etiquetas bloqueadas não são alteradas.</p><button class="btn pri largo" type="button" data-acao="confirmar-medir">${ic('regua')}Começar o teste</button><button class="btn largo" type="button" data-acao="fechar-folha">Cancelar</button>`);
+}
 function exportarPerfis() {
   if (!perfis.length) { avisar('Não há perfis para exportar.'); return; }
   const json = JSON.stringify({ app: 'tagconecta', versao: 1, perfis }, null, 2);
@@ -813,6 +886,8 @@ const ACOES = {
   gravar: gravarLista,
   'gravar-serie': () => gravarEmSerie(lista.map(normDe), 'Gravar em série'),
   'copia-infinita': copiaInfinita,
+  medir: folhaMedir,
+  'confirmar-medir': () => { fecharFolha(); medirEtiqueta(); },
   'exportar-perfis': exportarPerfis,
   'importar-perfis': () => { const i = $('#arq-perfis'); i.value = ''; i.click(); },
   'salvar-perfil': folhaPerfil,
