@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar conta · Tagconecta</title>
+<meta name="description" content="Crie sua conta do Tagconecta e teste grátis.">
+<meta name="theme-color" content="#0B7A55">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.4-4.2A7.6 7.6 0 1 1 8.4 18.7L4 20z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5v.1"/></symbol>
+<symbol id="i-planilha" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
+<symbol id="i-ler" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></symbol>
+<symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 3v14M12 3l-2.5 3M12 3l2.5 3M7 9v3l5 3M17 8v4l-5 3"/><circle cx="12" cy="19" r="2"/><rect x="15.5" y="5" width="3" height="3"/><circle cx="7" cy="8" r="1.2"/></symbol>
+<symbol id="i-modelo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+<symbol id="i-grade" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+</svg>
+<div class="ac">
+<main class="ac-form">
+  <a class="marca" href="/"><svg aria-hidden="true"><use href="#i-bobina"/></svg>Tagconecta</a>
+  <div class="ac-meio">
+    <h1>Criar conta</h1>
+    <p class="ac-sub" id="sub">Teste grátis, sem cartão.</p>
+    <form id="f" novalidate>
+      <label class="ac-campo"><span class="ac-rot">Seu nome</span><input id="nome" name="nome" autocomplete="name" required autofocus></label>
+      <label class="ac-campo"><span class="ac-rot">Empresa</span><input id="empresa" name="empresa" autocomplete="organization" required></label>
+      <label class="ac-campo"><span class="ac-rot">E-mail</span><input id="email" name="email" type="email" autocomplete="username" required></label>
+      <label class="ac-campo"><span class="ac-rot">WhatsApp (opcional)</span><input id="telefone" name="telefone" type="tel" autocomplete="tel"></label>
+      <label class="ac-campo"><span class="ac-rot">Senha</span><span class="ac-senha"><input id="senha" name="senha" type="password" autocomplete="new-password" required><button type="button" class="ac-ver" aria-pressed="false">Mostrar</button></span></label>
+      <label class="ac-aceite"><input type="checkbox" id="aceite" name="aceite"><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">termos de uso e a política de privacidade</a>.</span></label>
+      <button class="btn pri" id="ok">Criar conta</button>
+      <p class="ac-erro" id="erro" role="alert"></p>
+    </form>
+    <p class="ac-nota">A senha precisa de pelo menos 8 caracteres, com letras e números.</p>
+    <p class="ac-alt">Já tem conta? <a href="/entrar">Entrar</a></p>
+  </div>
+  <div class="ac-pe">By Portáteis Tecnologias</div>
+</main>
+<aside class="ac-lado" aria-label="O que cabe em cada etiqueta">
+  <svg class="ac-bobina" aria-hidden="true"><use href="#i-bobina"/></svg>
+  <h2>Cada etiqueta tem um tamanho. O Tagconecta mostra o que cabe.</h2>
+  <p>Enquanto você monta os registros, o medidor avisa em qual etiqueta o conteúdo cabe.</p>
+  <ul class="ac-caps"><li><span>NTAG213</span><i style="width:16%"></i><span>137 bytes</span></li><li><span>NTAG215</span><i style="width:57%"></i><span>492 bytes</span></li><li><span>NTAG216</span><i style="width:100%"></i><span>868 bytes</span></li></ul>
+</aside>
+</div>
+<script src="/static/base.js"></script>
+<script>
+api("/api/publico/planos").then(d => { $("#sub").textContent = `Teste grátis por ${d.dias_teste} dias, sem cartão.`; }).catch(() => {});
+$(".ac-ver").onclick = e => { const i = $("#senha"), ver = i.type === "password"; i.type = ver ? "text" : "password"; e.target.textContent = ver ? "Ocultar" : "Mostrar"; e.target.setAttribute("aria-pressed", ver); };
+$("#f").onsubmit = async e => {
+  e.preventDefault(); const f = e.target, b = $("#ok"); $("#erro").textContent = "";
+  b.disabled = true; b.textContent = "Criando…";
+  try {
+    const r = await api("/api/auth/cadastro", {method: "POST", json: {nome: f.nome.value, empresa: f.empresa.value, email: f.email.value, telefone: f.telefone.value, senha: f.senha.value, aceite: f.aceite.checked}});
+    location.href = r.redirecionar;
+  } catch (err) { $("#erro").textContent = err.message; b.disabled = false; b.textContent = "Criar conta"; }
+};
+</script>
+</body>
+</html>

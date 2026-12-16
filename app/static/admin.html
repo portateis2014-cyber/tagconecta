@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel da plataforma · Tagconecta</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B7A55">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol></svg>
+<header class="ad-topo"><div class="w">
+  <a class="marca" href="/admin"><svg aria-hidden="true"><use href="#i-bobina"/></svg>Tagconecta</a>
+  <small>Painel da plataforma</small>
+  <span style="margin-left:auto;display:flex;gap:8px;align-items:center"><span id="quem" style="font-size:14px;color:var(--muted)"></span><a class="btn p" href="/app">Abrir o app</a><button class="btn p" id="sair" type="button">Sair</button></span>
+</div></header>
+<div class="w">
+  <div class="ad-abas" role="tablist" aria-label="Seções do painel">
+    <button role="tab" data-aba="resumo" aria-selected="true">Resumo</button>
+    <button role="tab" data-aba="clientes" aria-selected="false">Clientes</button>
+    <button role="tab" data-aba="financeiro" aria-selected="false">Financeiro</button>
+    <button role="tab" data-aba="planos" aria-selected="false">Planos</button>
+    <button role="tab" data-aba="atividade" aria-selected="false">Atividade</button>
+  </div>
+  <main class="ad-main" id="conteudo"><p class="vazio">Carregando…</p></main>
+</div>
+<div class="ad-veu" id="veu" hidden><div class="ad-folha" id="folha" role="dialog" aria-modal="true"></div></div>
+
+<script src="/static/base.js"></script>
+<script>
+const ROTULO = {ativa: "Ativa", teste: "Em teste", teste_expirado: "Teste vencido", inadimplente: "Inadimplente", cancelada: "Cancelada", bloqueada: "Bloqueada"};
+const pil = s => `<span class="pil ${esc(s)}">${esc(ROTULO[s] || s)}</span>`;
+let contas = [], planosAdm = null;
+const abrir = html => { $("#folha").innerHTML = html; $("#veu").hidden = false; };
+const fechar = () => { $("#veu").hidden = true; $("#folha").innerHTML = ""; };
+$("#veu").addEventListener("click", e => { if (e.target.id === "veu") fechar(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
+
+const ABAS = {
+  async resumo() {
+    const r = await api("/api/admin/resumo"), ps = r.por_status;
+    return `<div class="ad-tiles">
+      <div class="ad-tile"><small>Receita mensal</small><b>${brl(r.mrr)}</b><span>soma dos planos das contas ativas</span></div>
+      <div class="ad-tile"><small>Recebido no mês</small><b>${brl(r.recebido_mes)}</b><span>pagamentos registrados</span></div>
+      <div class="ad-tile"><small>Contas ativas</small><b>${num(ps.ativa || 0)}</b><span>de ${num(r.contas)} clientes</span></div>
+      <div class="ad-tile"><small>Em teste</small><b>${num(ps.teste || 0)}</b><span>${num(r.novas_30d)} novas em 30 dias</span></div>
+      <div class="ad-tile"><small>A resolver</small><b>${num((ps.teste_expirado || 0) + (ps.inadimplente || 0))}</b><span>teste vencido ou pagamento pendente</span></div>
+      <div class="ad-tile"><small>Leituras de links</small><b>${num(r.toques_30d)}</b><span>em 30 dias, ${num(r.links)} links</span></div>
+    </div>
+    <div class="ad-cartao"><h2>Situação das contas</h2><div class="ad-fila">${Object.entries(ps).map(([k, n]) => `<span>${pil(k)} ${num(n)}</span>`).join("") || '<span class="vazio">Nenhum cliente ainda.</span>'}</div></div>
+    ${r.mercado_pago ? "" : '<div class="ad-cartao"><h2>Mercado Pago não configurado</h2><p class="vazio">Sem a variável MP_ACCESS_TOKEN, os pedidos de assinatura chegam como pedido manual em Atividade. Ative o plano do cliente em Clientes e lance o pagamento em Financeiro.</p></div>'}`;
+  },
+  async clientes() {
+    contas = await api("/api/admin/contas");
+    if (!planosAdm) planosAdm = await api("/api/admin/planos");
+    const nomePlano = k => (planosAdm.planos.find(p => p.chave === k) || {}).nome || k || "—";
+    const lista = contas.filter(c => !c.padrao);
+    return `<div class="ad-cartao"><h2>Clientes</h2><div class="ad-rolar"><table>
+      <thead><tr><th>Conta</th><th>Situação</th><th>Plano</th><th class="n">Links</th><th class="n">Leituras</th><th class="n">Usuários</th><th>Último acesso</th><th></th></tr></thead>
+      <tbody>${lista.map(c => `<tr><td><b>${esc(c.nome)}</b><small>${esc(c.dono || "sem dono")}${c.telefone ? " · " + esc(c.telefone) : ""}</small></td>
+        <td>${pil(c.situacao)}${c.situacao === "teste" ? `<small>${c.dias_teste} dia(s) restante(s)</small>` : c.proximo_pagamento ? `<small>próxima cobrança ${dataBR(c.proximo_pagamento)}</small>` : ""}</td>
+        <td>${esc(nomePlano(c.plano))}</td><td class="n">${num(c.uso.links)}</td><td class="n">${num(c.toques)}</td><td class="n">${num(c.uso.usuarios)}</td>
+        <td>${dataHoraBR(c.ultimo_login)}<small>criada em ${dataBR(c.criado_em)}</small></td>
+        <td><button class="btn p" type="button" data-conta="${c.id}">Gerenciar</button></td></tr>`).join("") || '<tr><td colspan="8" class="vazio">Nenhum cliente cadastrado ainda.</td></tr>'}</tbody></table></div></div>`;
+  },
+  async financeiro() {
+    const [pg, cs] = await Promise.all([api("/api/admin/pagamentos"), api("/api/admin/contas")]);
+    contas = cs;
+    const pend = cs.filter(c => !c.padrao && ["inadimplente", "teste_expirado"].includes(c.situacao));
+    const proximas = cs.filter(c => c.proximo_pagamento && c.situacao === "ativa").sort((a, b) => a.proximo_pagamento.localeCompare(b.proximo_pagamento));
+    return `<div class="ad-cartao"><h2>Lançar pagamento recebido por fora</h2>
+      <form class="ad-form" id="f-pg"><label>Conta<select name="conta_id" id="pg-conta">${cs.filter(c => !c.padrao).map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select></label>
+      <label>Valor (R$)<input name="valor" id="pg-valor" inputmode="decimal" required></label><label>Data<input name="data" id="pg-data" type="date" value="${new Date().toLocaleDateString("sv")}"></label>
+      <label>Observação<input name="obs" id="pg-obs" placeholder="Pix, boleto…"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="ativar" id="pg-ativar" checked style="width:18px;height:18px"> Deixar a conta ativa</label>
+      <button class="btn pri">Lançar</button></form></div>
+    <div class="ad-cartao"><h2>A resolver</h2>${pend.length ? `<div class="ad-rolar"><table><thead><tr><th>Conta</th><th>Situação</th><th>Contato</th></tr></thead><tbody>${pend.map(c => `<tr><td><b>${esc(c.nome)}</b></td><td>${pil(c.situacao)}</td><td>${esc(c.dono || "")}${c.telefone ? " · " + esc(c.telefone) : ""}</td></tr>`).join("")}</tbody></table></div>` : '<p class="vazio">Nenhuma conta com teste vencido ou pagamento pendente.</p>'}</div>
+    <div class="ad-cartao"><h2>Próximas cobranças</h2>${proximas.length ? `<div class="ad-rolar"><table><thead><tr><th>Conta</th><th>Data</th></tr></thead><tbody>${proximas.map(c => `<tr><td>${esc(c.nome)}</td><td>${dataBR(c.proximo_pagamento)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="vazio">As datas aparecem aqui quando houver assinaturas pelo Mercado Pago.</p>'}</div>
+    <div class="ad-cartao"><h2>Pagamentos recebidos</h2>${pg.length ? `<div class="ad-rolar"><table><thead><tr><th>Data</th><th>Conta</th><th>Origem</th><th class="n">Valor</th></tr></thead><tbody>${pg.map(p => `<tr><td>${dataBR(p.data)}</td><td>${esc(p.conta)}</td><td>${p.origem === "manual" ? "Manual" : "Mercado Pago"}${p.obs ? `<small>${esc(p.obs)}</small>` : ""}</td><td class="n">${brl(p.valor)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="vazio">Nenhum pagamento registrado ainda.</p>'}</div>`;
+  },
+  async planos() {
+    planosAdm = await api("/api/admin/planos");
+    const d = planosAdm;
+    return `<div class="ad-cartao"><h2>Planos e preços</h2>
+      <p class="vazio">Os valores valem para novas assinaturas. Plano com clientes não pode ser excluído: marque como oculto.</p>
+      <form id="f-planos"><div id="pl-lista">${d.planos.map((p, i) => blocoPlano(p, i, d.recursos)).join("")}</div>
+      <div class="ad-form" style="margin:6px 0 14px"><label>Dias de teste grátis<input id="pl-dias" type="number" min="0" value="${d.dias_teste}"></label>
+      <label>Plano liberado no teste<select id="pl-teste">${d.planos.map(p => `<option value="${esc(p.chave)}" ${p.chave === d.plano_teste ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></label></div>
+      <div class="ad-fila"><button class="btn pri">Salvar planos</button><button class="btn" type="button" id="pl-novo">Adicionar plano</button></div></form></div>`;
+  },
+  async atividade() {
+    const a = await api("/api/admin/auditoria");
+    return `<div class="ad-cartao"><h2>Atividade recente</h2><div class="ad-rolar"><table><thead><tr><th>Quando</th><th>Conta</th><th>Ação</th><th>Detalhe</th></tr></thead>
+      <tbody>${a.map(x => `<tr><td style="white-space:nowrap">${dataHoraBR(x.em)}</td><td>${esc(x.conta)}</td><td>${esc(x.acao)}</td><td>${esc(x.detalhe)}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Nada registrado ainda.</td></tr>'}</tbody></table></div></div>`;
+  }
+};
+function blocoPlano(p, i, recursos) {
+  return `<div class="pl" data-chave="${esc(p.chave || "")}"><div class="pl-campos">
+    <label>Nome<input data-c="nome" id="pl-nome-${i}" value="${esc(p.nome || "")}" required></label>
+    <label>Preço por mês (R$)<input data-c="preco" id="pl-preco-${i}" inputmode="decimal" value="${String(p.preco ?? "").replace(".", ",")}" required></label>
+    <label>Usuários<input data-c="usuarios" id="pl-usuarios-${i}" type="number" min="1" value="${p.usuarios ?? 1}"></label>
+    <label>Links dinâmicos<input data-c="links" id="pl-links-${i}" type="number" min="0" value="${p.links ?? 0}"></label></div>
+    <div class="pl-campos"><label style="grid-column:1/-1">Descrição<input data-c="descricao" id="pl-desc-${i}" maxlength="160" value="${esc(p.descricao || "")}"></label></div>
+    <div class="pl-rec">${Object.entries(recursos).map(([k, nome]) => `<label><input type="checkbox" data-r="${k}" ${(p.recursos || []).includes(k) ? "checked" : ""}> ${esc(nome)}</label>`).join("")}</div>
+    <div class="pl-rec"><label><input type="checkbox" data-c="destaque" ${p.destaque ? "checked" : ""}> Destacar no site</label><label><input type="checkbox" data-c="oculto" ${p.oculto ? "checked" : ""}> Oculto para novos clientes</label>
+    ${p.uso ? `<span class="vazio" style="padding:0">${p.uso.ativas} ativa(s), ${p.uso.teste} em teste</span>` : `<button class="btn p perigo" type="button" data-tirar>Remover</button>`}</div></div>`;
+}
+function folhaConta(id) {
+  const c = contas.find(x => x.id === id); if (!c) return;
+  abrir(`<h2>${esc(c.nome)}</h2><p class="vazio" style="padding:0">${esc(c.dono_nome || "")} · ${esc(c.dono || "")} · ${pil(c.situacao)}</p>
+    <form class="ad-form" id="f-conta" data-id="${c.id}">
+      <label>Situação<select id="c-status">${["teste", "ativa", "inadimplente", "cancelada", "bloqueada"].map(s => `<option value="${s}" ${c.status === s ? "selected" : ""}>${ROTULO[s]}</option>`).join("")}</select></label>
+      <label>Plano<select id="c-plano">${planosAdm.planos.map(p => `<option value="${esc(p.chave)}" ${c.plano === p.chave ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></label>
+      <label>Links extras<input id="c-links" type="number" min="0" value="${c.limites_extra.links || 0}"></label>
+      <label>Usuários extras<input id="c-usuarios" type="number" min="0" value="${c.limites_extra.usuarios || 0}"></label>
+      <label style="grid-column:1/-1">Anotação interna<textarea id="c-anot" rows="2">${esc(c.anotacao)}</textarea></label>
+      <div class="ad-fila" style="grid-column:1/-1"><button class="btn pri">Salvar</button><button class="btn" type="button" id="c-teste">Dar mais 7 dias de teste</button><button class="btn" type="button" id="c-senha">Criar senha temporária</button><button class="btn" type="button" id="c-fechar">Fechar</button></div>
+    </form><div id="c-saida"></div>`);
+}
+async function mostrar(aba) {
+  $$(".ad-abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === aba));
+  try { $("#conteudo").innerHTML = await ABAS[aba](); }
+  catch (e) { $("#conteudo").innerHTML = `<div class="ad-cartao"><h2>Não foi possível abrir</h2><p class="vazio">${esc(e.message)}</p>${e.status === 403 ? '<a class="btn" href="/app">Voltar ao app</a>' : ""}</div>`; }
+}
+const abaAtual = () => ($(".ad-abas button[aria-selected=true]") || {}).dataset?.aba || "resumo";
+
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if (t.closest(".ad-abas button")) return mostrar(t.closest("button").dataset.aba);
+  if (t.dataset.conta) return folhaConta(+t.dataset.conta);
+  if (t.id === "c-fechar") return fechar();
+  if (t.id === "sair") { await api("/api/auth/sair", {method: "POST"}); location.href = "/entrar"; return; }
+  if (t.id === "pl-novo") { $("#pl-lista").insertAdjacentHTML("beforeend", blocoPlano({recursos: []}, Date.now(), planosAdm.recursos)); return; }
+  if (t.hasAttribute("data-tirar")) return t.closest(".pl").remove();
+  const id = +($("#f-conta") || {dataset: {}}).dataset.id;
+  try {
+    if (t.id === "c-teste") { await api(`/api/admin/contas/${id}`, {method: "PATCH", json: {estender_teste_dias: 7}}); toast("Teste estendido em 7 dias."); fechar(); mostrar("clientes"); }
+    if (t.id === "c-senha") { const r = await api(`/api/admin/contas/${id}/redefinir-senha`, {method: "POST"}); $("#c-saida").innerHTML = `<p class="vazio">Senha temporária de ${esc(r.email)}. Ela aparece só agora e o cliente troca no primeiro acesso.</p><div class="temp">${esc(r.senha_temporaria)}</div>`; }
+  } catch (err) { toast(err.message); }
+});
+document.addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target;
+  try {
+    if (f.id === "f-conta") {
+      await api(`/api/admin/contas/${f.dataset.id}`, {method: "PATCH", json: {status: $("#c-status").value, plano: $("#c-plano").value, links_extra: $("#c-links").value, usuarios_extra: $("#c-usuarios").value, anotacao: $("#c-anot").value}});
+      toast("Conta atualizada."); fechar(); mostrar("clientes");
+    } else if (f.id === "f-pg") {
+      await api("/api/admin/pagamentos", {method: "POST", json: {conta_id: $("#pg-conta").value, valor: $("#pg-valor").value, data: $("#pg-data").value, obs: $("#pg-obs").value, ativar: $("#pg-ativar").checked}});
+      toast("Pagamento lançado."); mostrar("financeiro");
+    } else if (f.id === "f-planos") {
+      const lista = $$("#pl-lista .pl").map(b => { const p = {chave: b.dataset.chave, recursos: [...b.querySelectorAll("[data-r]")].filter(x => x.checked).map(x => x.dataset.r)};
+        b.querySelectorAll("[data-c]").forEach(i => { p[i.dataset.c] = i.type === "checkbox" ? i.checked : i.value; }); return p; });
+      await api("/api/admin/planos", {method: "PUT", json: {planos: lista, dias_teste: $("#pl-dias").value, plano_teste: $("#pl-teste").value}});
+      toast("Planos salvos."); mostrar("planos");
+    }
+  } catch (err) { toast(err.message); }
+});
+api("/api/eu").then(eu => { $("#quem").textContent = eu.usuario.email; if (eu.usuario.trocar_senha) toast("Troque a senha inicial em Conta, dentro do app.", 9000); }).catch(() => {});
+mostrar("resumo");
+</script>
+</body>
+</html>

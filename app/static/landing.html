@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tagconecta · Grave e gerencie etiquetas NFC</title>
+<meta name="description" content="Grave, confira e gerencie etiquetas NFC pelo celular Android ou pelo computador com leitor USB. Gravação em série, planilha e links dinâmicos com estatísticas.">
+<meta name="theme-color" content="#0B7A55">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-bobina" viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="22"/><rect x="25" y="25" width="70" height="70" rx="15"/><rect x="40" y="40" width="40" height="40" rx="9"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.4-4.2A7.6 7.6 0 1 1 8.4 18.7L4 20z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5v.1"/></symbol>
+<symbol id="i-planilha" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
+<symbol id="i-ler" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></symbol>
+<symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 3v14M12 3l-2.5 3M12 3l2.5 3M7 9v3l5 3M17 8v4l-5 3"/><circle cx="12" cy="19" r="2"/><rect x="15.5" y="5" width="3" height="3"/><circle cx="7" cy="8" r="1.2"/></symbol>
+<symbol id="i-modelo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+<symbol id="i-grade" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+</svg>
+
+<header class="s-topo"><div class="w">
+  <a class="marca" href="/"><svg aria-hidden="true"><use href="#i-bobina"/></svg>Tagconecta</a>
+  <nav class="s-nav" aria-label="Seções"><a href="#recursos">Recursos</a><a href="#links">Links dinâmicos</a><a href="#usb">Leitor USB</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
+  <div class="s-dir"><a class="s-entrar" href="/entrar">Entrar</a><a class="btn pri" href="/cadastro">Testar grátis</a></div>
+</div></header>
+
+<main>
+<section class="s-hero"><div class="w s-hero-g">
+  <div>
+    <h1>Etiquetas NFC gravadas, conferidas e sob controle.</h1>
+    <p class="s-lead">O Tagconecta grava e lê etiquetas pelo celular Android ou pelo computador com leitor USB. Produza em série com planilha e troque o destino de uma etiqueta sem encostar nela de novo.</p>
+    <div class="s-ctas"><a class="btn pri g" href="/cadastro">Criar conta e testar grátis</a><a class="btn g" href="#recursos">Ver recursos</a></div>
+    <p class="s-mini" id="mini-teste">Teste grátis, sem cartão. Depois, planos mensais pelo Mercado Pago.</p>
+  </div>
+  <div class="s-cartao" aria-label="Exemplo de lista de gravação">
+    <div class="cab">Registros <small>3 registros</small></div>
+    <div class="s-reg"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span><div><small>Link dinâmico</small><b>Cardápio da loja</b></div></div>
+    <div class="s-reg"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><div><small>WhatsApp</small><b>+55 75 90000-0000</b></div></div>
+    <div class="s-reg"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg></span><div><small>Wi-Fi</small><b>Visitantes</b></div></div>
+    <div class="s-medidor"><div class="s-trilho"><i></i></div>
+      <div class="s-marcas" aria-hidden="true"><span style="left:15.8%"><b>137</b><br>NTAG213</span><span style="left:56.7%"><b>492</b><br>NTAG215</span><span style="left:100%"><b>868</b><br>NTAG216</span></div></div>
+    <p class="s-mini">Exemplo. O medidor mostra em qual etiqueta o conteúdo cabe.</p>
+  </div>
+</div></section>
+
+<div class="w"><div class="s-faixa"><span><b>Etiquetas:</b> NTAG213, 215, 216 e MIFARE Ultralight</span><span><b>Celular:</b> Chrome no Android</span><span><b>Computador:</b> leitor USB como o ACR122U</span></div></div>
+
+<section class="s-sec" id="recursos"><div class="w">
+  <h2>Do primeiro toque ao lote de mil etiquetas.</h2>
+  <p class="sub">Tudo o que um gravador de etiquetas faz, mais o que falta quando o trabalho vira produção.</p>
+  <div class="s-grade">
+    <div class="s-item"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-grade"/></svg></span><h3>25 tipos de registro</h3><p>Link, WhatsApp, Wi-Fi, contato, localização, Pix copia e cola, Bluetooth, aplicativo e outros, com vários registros na mesma etiqueta.</p></div>
+    <div class="s-item"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-planilha"/></svg></span><h3>Série e planilha</h3><p>Cada etiqueta recebe uma linha do seu CSV, com o número de série da própria etiqueta no link. No fim, relatório do que foi gravado em cada uma.</p></div>
+    <div class="s-item"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span><h3>Links dinâmicos</h3><p>A etiqueta guarda um link curto seu. Você troca o destino quando quiser e vê quantas vezes ela foi lida.</p></div>
+    <div class="s-item"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-ler"/></svg></span><h3>Leitura e inventário</h3><p>Identifica o tipo da etiqueta, mostra o conteúdo e monta uma lista de etiquetas lidas para exportar.</p></div>
+    <div class="s-item"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-usb"/></svg></span><h3>Leitor USB</h3><p>No computador, um leitor de mesa grava sem celular, informa o modelo exato do chip e mostra a memória bruta.</p></div>
+    <div class="s-item"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-modelo"/></svg></span><h3>Modelos e QR Code</h3><p>Cartão de visita, Wi-Fi de visitantes, avaliação no Google e cardápio já montados. Qualquer registro vira QR Code.</p></div>
+  </div>
+</div></section>
+
+<section class="s-sec" id="links"><div class="w s-duo">
+  <div>
+    <h2>Trocou o cardápio? A etiqueta continua a mesma.</h2>
+    <p class="sub">Com link dinâmico, a etiqueta colada na mesa, no produto ou no cartão aponta para um endereço que você controla.</p>
+    <ol class="s-passos">
+      <li><div><b>Crie o link</b><span>Dê um nome e diga para onde ele leva.</span></div></li>
+      <li><div><b>Grave na etiqueta</b><span>Uma vez só, pelo celular ou pelo leitor USB.</span></div></li>
+      <li><div><b>Mude quando precisar</b><span>O destino novo vale na hora, e você acompanha as leituras por dia e por etiqueta.</span></div></li>
+    </ol>
+  </div>
+  <div class="s-link" aria-label="Exemplo de link dinâmico">
+    <code id="ex-link">seuendereco.com.br/t/k7m2xq</code>
+    <p class="seta">leva para</p>
+    <code>https://sualoja.com.br/cardapio-de-verao</code>
+    <div class="s-barras" aria-hidden="true"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:80%"></i><i style="height:100%"></i><i style="height:72%"></i><i style="height:58%"></i><i style="height:66%"></i><i style="height:88%"></i><i style="height:94%"></i></div>
+    <div class="s-leg"><span>leituras por dia</span><span>exemplo ilustrativo</span></div>
+  </div>
+</div></section>
+
+<section class="s-sec" id="usb"><div class="w s-duo">
+  <div class="s-cartao" aria-label="Exemplo de leitura pelo leitor USB">
+    <div class="cab">Última leitura <small>leitor USB</small></div>
+    <div class="s-reg"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-usb"/></svg></span><div><small>Chip</small><b>NTAG215 · lido do chip</b></div></div>
+    <div class="s-reg"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-grade"/></svg></span><div><small>Memória</small><b>496 bytes de dados · gravável</b></div></div>
+    <div class="s-reg"><span class="s-selo"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span><div><small>Conteúdo</small><b>1 registro · 23 bytes</b></div></div>
+    <p class="s-mini">Exemplo de tela.</p>
+  </div>
+  <div>
+    <h2>Na bancada, com leitor USB.</h2>
+    <p class="sub">Quem grava muitas etiquetas trabalha melhor no computador. Um programa pequeno, o Tagconecta Ponte, liga o leitor ao navegador.</p>
+    <ol class="s-passos">
+      <li><div><b>Conecte o leitor</b><span>Funciona com leitores PC/SC, como o ACR122U.</span></div></li>
+      <li><div><b>Abra o Tagconecta Ponte</b><span>Ele roda só no seu computador e só aceita o endereço do Tagconecta.</span></div></li>
+      <li><div><b>Grave em sequência</b><span>Troque a etiqueta no leitor e o app grava a próxima linha sozinho.</span></div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="s-sec" id="planos"><div class="w">
+  <h2>Planos</h2>
+  <p class="sub" id="planos-sub">Comece com o teste grátis. Cancele quando quiser.</p>
+  <div class="s-planos" id="lista-planos"><p class="vazio">Carregando os planos…</p></div>
+</div></section>
+
+<section class="s-sec" id="duvidas"><div class="w">
+  <h2>Dúvidas comuns</h2>
+  <div class="s-faq">
+    <details><summary>Funciona no iPhone?</summary><p>A gravação pelo navegador só existe no Chrome do Android. No iPhone, as etiquetas gravadas abrem normalmente, e você pode gravar pelo computador com leitor USB.</p></details>
+    <details><summary>Preciso instalar alguma coisa?</summary><p>No celular, não: o app abre no navegador e pode ser adicionado à tela inicial. No computador, o leitor USB precisa do programa Tagconecta Ponte, que você baixa dentro do app.</p></details>
+    <details><summary>Quais etiquetas posso usar?</summary><p>As etiquetas NFC mais comuns, do tipo NTAG213, 215 e 216 e MIFARE Ultralight. Cartões MIFARE Classic, usados em catracas, não são compatíveis.</p></details>
+    <details><summary>O que acontece com meus links se eu parar de pagar?</summary><p>Os links dinâmicos ficam pausados enquanto a assinatura não estiver em dia e voltam a funcionar quando ela for regularizada. Seus perfis e relatórios continuam disponíveis para consulta.</p></details>
+    <details><summary>Posso cancelar?</summary><p>Sim, a qualquer momento, em Conta dentro do app.</p></details>
+  </div>
+</div></section>
+
+<div class="w"><section class="s-final"><h2>Grave a primeira etiqueta agora.</h2><a class="btn pri g" href="/cadastro">Criar conta e testar grátis</a></section></div>
+</main>
+
+<footer class="s-rodape"><div class="w"><span>Tagconecta · By Portáteis Tecnologias</span><span><a href="/termos">Termos de uso e privacidade</a> · <a href="/entrar">Entrar</a></span></div></footer>
+
+<script src="/static/base.js"></script>
+<script>
+$("#ex-link").textContent = location.host + "/t/k7m2xq";
+(async () => {
+  const el = $("#lista-planos");
+  try {
+    const d = await api("/api/publico/planos"), rec = d.recursos;
+    $("#mini-teste").textContent = `Teste grátis por ${d.dias_teste} dias, sem cartão. Depois, planos mensais pelo Mercado Pago.`;
+    $("#planos-sub").textContent = `Todo plano começa com ${d.dias_teste} dias de teste grátis. Cancele quando quiser.`;
+    el.innerHTML = Object.entries(d.planos).map(([k, p]) => `<div class="s-plano ${p.destaque ? "destaque" : ""}">
+      ${p.destaque ? '<span class="etq">Mais escolhido</span>' : ""}<h3>${esc(p.nome)}</h3>
+      <div class="s-preco">${brl(p.preco)} <small>por mês</small></div><p>${esc(p.descricao || "")}</p>
+      <ul><li>Ler e gravar etiquetas, com todos os tipos de registro</li><li>${num(p.usuarios)} ${p.usuarios > 1 ? "usuários" : "usuário"}</li>
+      ${Object.entries(rec).map(([r, nome]) => r === "equipe" ? "" : `<li class="${(p.recursos || []).includes(r) ? "" : "nao"}">${esc(nome)}${r === "links" && (p.recursos || []).includes(r) ? ": até " + num(p.links) : ""}</li>`).join("")}</ul>
+      <a class="btn ${p.destaque ? "pri" : ""}" href="/cadastro">Testar grátis</a></div>`).join("");
+  } catch (e) { el.innerHTML = '<p class="vazio">Não foi possível carregar os planos agora. Crie sua conta para ver os valores.</p>'; }
+})();
+</script>
+</body>
+</html>

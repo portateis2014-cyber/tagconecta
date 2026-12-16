@@ -1,0 +1,25 @@
+# Blueprint do Render para o SaaS do Tagconecta. No painel do Render: New > Blueprint > escolha este repositório.
+# O Render pede os valores marcados com "sync: false" na criação.
+services:
+  - type: web
+    name: tagconecta-app
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/ping
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: tagconecta
+      - key: URL_PUBLICA
+        sync: false
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: SUPERADMIN_SENHA
+        sync: false
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false

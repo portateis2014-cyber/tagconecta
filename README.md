@@ -1,31 +1,75 @@
-# Tagconecta NFC
+# Tagconecta
 
-App web para ler e gravar etiquetas NFC (texto, link, WhatsApp, telefone, Wi-Fi, contato, localização, Pix e outros), no estilo do NFC Tools.
+SaaS para ler, gravar e gerenciar etiquetas NFC, no estilo do NFC Tools, com gravação em série, planilha, leitor USB e links dinâmicos com estatísticas. Mesmo desenho do Notaconecta: FastAPI + MongoDB, páginas estáticas e assinatura pelo Mercado Pago.
 
-## No celular
+## O que tem aqui
 
-- Abra no **Chrome do Android**, em endereço **HTTPS**, com o NFC do aparelho ligado.
-- Não funciona no iPhone (o NFC pela web não existe lá).
+| Caminho | O que é |
+|---|---|
+| `index.html`, `qrcode.js`, ícones | O app de etiquetas. Funciona sozinho (site estático) e, servido pelo servidor, ganha a aba Conta. |
+| `app/` | Servidor do SaaS: login, contas, planos, assinatura, links dinâmicos, dados na nuvem e painel da plataforma. |
+| `app/static/` | Site de divulgação, telas de entrar e cadastro, termos e painel administrativo. |
+| `ponte/` | Programa Tagconecta Ponte, que liga um leitor USB (ACR122U e outros PC/SC) ao navegador. |
+| `tests/` | Testes da API com banco em memória. |
 
-## No computador, com leitor USB
+## Endereços do servidor
 
-O navegador não acessa leitores NFC USB direto. O programa `ponte/tagconecta_ponte.py` faz a ligação entre o leitor (qualquer leitor PC/SC, como o ACR122U) e o Tagconecta aberto no Chrome ou Edge.
+- `/` site de divulgação, com os planos lidos do painel
+- `/cadastro` e `/entrar` criação de conta (com teste grátis) e login
+- `/app` o app de etiquetas, com a aba Conta: assinatura, links dinâmicos, equipe e relatórios
+- `/admin` painel da plataforma (só para o administrador): resumo, clientes, financeiro, planos e atividade
+- `/t/{código}` endereço gravado nas etiquetas com link dinâmico: conta a leitura e redireciona
+- `/termos` termos de uso e privacidade (modelo inicial, para revisar)
+
+## Rodar no seu computador
+
+```
+pip install -r requirements-dev.txt
+set MONGODB_URI=memoria & set COOKIE_INSEGURO=true & set SUPERADMIN_EMAIL=voce@exemplo.com & set SUPERADMIN_SENHA=troque-esta1
+uvicorn app.main:app --port 8000
+```
+
+No Linux ou macOS, troque `set A=b &` por `export A=b;`. Com `MONGODB_URI=memoria` nada fica gravado: serve para conhecer o sistema. Abra `http://localhost:8000`.
+
+Testes: `python -m pytest -q`
+
+## Publicar no Render
+
+1. **Banco**: no MongoDB Atlas, crie um usuário de banco para o Tagconecta e copie a conexão (Database > Connect > Drivers). Em Network Access, libere o acesso do Render.
+2. **Serviço**: no Render, New > Blueprint e escolha este repositório (o arquivo `render.yaml` já descreve o serviço `tagconecta-app`). Ou New > Web Service, com:
+   - Build: `pip install -r requirements.txt`
+   - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+3. **Variáveis** (veja `.env.example`): `MONGODB_URI`, `MONGODB_DB`, `URL_PUBLICA`, `SUPERADMIN_EMAIL`, `SUPERADMIN_SENHA` e, para cobrar, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`.
+4. **Primeiro acesso**: abra `/admin`, entre com o e-mail e a senha do administrador e troque a senha em Conta, dentro do app.
+5. **Mercado Pago**: cadastre o webhook `{URL_PUBLICA}/api/webhooks/mercadopago` com os eventos de Planos e assinaturas. Sem o token, os pedidos de plano chegam como pedido manual: ative o cliente em Clientes e lance o pagamento em Financeiro.
+
+Defina `URL_PUBLICA` antes de gravar etiquetas com link dinâmico: o endereço fica gravado nelas. Se for usar domínio próprio, configure o domínio primeiro.
+
+No plano grátis do Render o serviço hiberna quando fica parado, e a primeira leitura de um link dinâmico depois disso demora. Para uso com clientes, use um plano que fique sempre ligado.
+
+## Planos e regras
+
+Os planos, preços, limites e dias de teste são editados em `/admin` > Planos e ficam no banco. Os valores iniciais em `app/planos.py` são uma sugestão.
+
+- Ler e gravar uma etiqueta por vez faz parte de todos os planos.
+- Recursos que cada plano liga ou desliga: links dinâmicos, gravação em série e planilha, inventário, leitor USB e equipe.
+- Teste vencido ou pagamento pendente: o app continua lendo etiquetas e mostrando os dados, mas não grava, e os links dinâmicos ficam pausados (mude com `LINKS_APOS_VENCER=manter`).
+
+## Leitor USB
+
+O navegador não acessa leitores NFC USB direto. O `ponte/tagconecta_ponte.py` faz a ligação.
 
 1. Instale o Python 3.9 ou mais novo.
-2. Baixe `ponte/tagconecta_ponte.py` e, no Windows, `ponte/iniciar_ponte_windows.bat` para a mesma pasta.
-3. No Windows, abra o `.bat`. Em outros sistemas: `pip install pyscard websockets` e `python tagconecta_ponte.py`.
-4. No Tagconecta, vá em Ferramentas e toque em **Conectar leitor USB**.
+2. Baixe os dois arquivos da pasta `ponte/` (o app tem os links em Ferramentas) para a mesma pasta.
+3. No Windows, abra `iniciar_ponte_windows.bat`. Em outros sistemas: `pip install pyscard websockets` e `python tagconecta_ponte.py`.
+4. No app, Ferramentas > Conectar leitor USB.
 
-Opções da ponte:
+A ponte só aceita páginas das origens liberadas. Para o endereço do seu serviço: `python tagconecta_ponte.py --origem https://tagconecta-app.onrender.com`. Para testar sem leitor: `--simular`.
 
-- `--simular [NTAG213|NTAG215|NTAG216]`: usa uma etiqueta virtual, para testar sem leitor.
-- `--origem https://meusite.com.br`: libera outro endereço além de `https://tagconecta.onrender.com`.
-- `--porta 27123`: troca a porta local.
+## O que ainda não tem
 
-A ponte escuta só em `127.0.0.1` e recusa páginas de origens não liberadas. Nesta versão ela trabalha com etiquetas NFC Forum Tipo 2 (NTAG210/212/213/215/216, MIFARE Ultralight e compatíveis): lê, grava e apaga NDEF, identifica o chip e lê a memória bruta. Bloqueio e senha ainda não estão disponíveis pelo USB.
-
-## Publicação
-
-Site estático, sem etapa de build: basta servir os arquivos desta pasta.
+- Login em duas etapas no painel da plataforma (o Notaconecta tem).
+- Recuperação de senha por e-mail: o administrador gera uma senha temporária em Clientes.
+- Bloqueio e senha de etiqueta pelo leitor USB.
 
 By Portáteis Tecnologias

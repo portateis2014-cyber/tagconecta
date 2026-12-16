@@ -1,0 +1,5 @@
+-r requirements.txt
+# Para rodar os testes e para o modo MONGODB_URI=memoria (banco em memória, sem Atlas)
+mongomock>=4.1
+pytest>=8.0
+httpx>=0.27
