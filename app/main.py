@@ -492,6 +492,16 @@ def criar_link(request: Request, dados: dict = Body(...), ctx: Contexto = Depend
     return _link_publico(doc, _url_base(request))
 
 
+@app.post("/api/links/previa")
+def previa_da_pagina(dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
+    """Prévia do editor: a página como vai ficar, sem salvar nada. O que está incompleto aparece assim mesmo."""
+    pagina = paginas.limpar_pagina(dados.get("pagina") or {}, tolerante=True)
+    foto = dados.get("foto")
+    aceita = isinstance(foto, str) and (re.fullmatch(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,300000}", foto)
+                                        or re.fullmatch(r"/t/[a-z0-9]{4,12}/foto\?v=\d+", foto))
+    return {"html": paginas.html_pagina({"codigo": "previa", "pagina": pagina}, ctx.conta.get("nome", ""), previa={"foto": foto if aceita else None})}
+
+
 @app.patch("/api/links/{link_id}")
 def alterar_link(link_id: int, request: Request, dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
     ctx.exigir_ativa()

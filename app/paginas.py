@@ -77,17 +77,30 @@ def limpar_botao(b: dict) -> dict:
     return {"id": bid if re.fullmatch(r"[a-z0-9]{6}", bid) else secrets.token_hex(3), "tipo": tipo, "rotulo": rotulo, "valor": valor}
 
 
-def limpar_pagina(p) -> dict:
+def limpar_pagina(p, tolerante=False) -> dict:
+    """`tolerante` é para a prévia do editor: o que ainda está incompleto aparece assim mesmo, em vez de dar erro."""
     if not isinstance(p, dict):
         raise HTTPException(400, "Dados da página inválidos.")
     titulo = _texto(p.get("titulo"), 60)
     if len(titulo) < 2:
-        raise HTTPException(400, "Dê um título à página: seu nome ou o nome do negócio.")
+        if not tolerante:
+            raise HTTPException(400, "Dê um título à página: seu nome ou o nome do negócio.")
+        titulo = titulo or "Seu nome ou negócio"
     cor = str(p.get("cor") or "#0B7A55")
     botoes = p.get("botoes") if isinstance(p.get("botoes"), list) else []
     if len(botoes) > MAX_BOTOES:
         raise HTTPException(400, f"A página aceita até {MAX_BOTOES} botões.")
-    limpos = [limpar_botao(b) for b in botoes if isinstance(b, dict)]
+    limpos = []
+    for b in botoes:
+        if not isinstance(b, dict):
+            continue
+        try:
+            limpos.append(limpar_botao(b))
+        except HTTPException:
+            if not tolerante:
+                raise
+            tipo = b.get("tipo") if b.get("tipo") in BOTOES else "link"
+            limpos.append({"id": secrets.token_hex(3), "tipo": tipo, "rotulo": _texto(b.get("rotulo"), 40) or BOTOES[tipo], "valor": ""})
     ids = set()
     for b in limpos:                   # ids repetidos confundiriam a contagem de cliques
         if b["id"] in ids:
@@ -254,19 +267,24 @@ textarea{{min-height:84px;resize:vertical}}.nota{{font-size:13px;color:#586A61;m
 {foto}<h1>{titulo}</h1>{sub}{sobre}
 <div class="botoes">{botoes}</div>{captar}
 </div><p class="pe">Página criada com <a href="/">Tagconecta</a></p></main>
-<script>
-var C={codigo};
-function conta(id){{try{{navigator.sendBeacon("/t/"+C+"/b/"+id)}}catch(e){{}}}}
-document.querySelectorAll("[data-b]").forEach(function(el){{el.addEventListener("click",function(){{conta(el.dataset.b);
- if(el.dataset.pix){{var t=el.querySelector("span"),o=t.textContent;(navigator.clipboard?navigator.clipboard.writeText(el.dataset.pix):Promise.reject()).then(function(){{t.textContent="Chave Pix copiada"}},function(){{window.prompt("Copie a chave Pix:",el.dataset.pix)}});setTimeout(function(){{t.textContent=o}},2500)}}}})}});
-var f=document.getElementById("f");if(f)f.addEventListener("submit",function(e){{e.preventDefault();var b=f.querySelector("button"),m=document.getElementById("m");b.disabled=true;
- fetch("/t/"+C+"/contato",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify({{nome:f.nome.value,telefone:f.telefone.value,mensagem:f.mensagem.value,site:f.site.value}})}})
- .then(function(r){{return r.json().then(function(d){{if(!r.ok)throw new Error(d.detail||"Não foi possível enviar.");f.reset();m.textContent="Recebido. Obrigado pelo contato!"}})}})
- .catch(function(err){{m.textContent=err.message}}).then(function(){{b.disabled=false}})}});
-</script></body></html>"""
+{script}</body></html>"""
+
+SCRIPT = """<script>
+var C="__CODIGO__";
+function conta(id){try{navigator.sendBeacon("/t/"+C+"/b/"+id)}catch(e){}}
+document.querySelectorAll("[data-b]").forEach(function(el){el.addEventListener("click",function(){conta(el.dataset.b);
+ if(el.dataset.pix){var t=el.querySelector("span"),o=t.textContent;(navigator.clipboard?navigator.clipboard.writeText(el.dataset.pix):Promise.reject()).then(function(){t.textContent="Chave Pix copiada"},function(){window.prompt("Copie a chave Pix:",el.dataset.pix)});setTimeout(function(){t.textContent=o},2500)}})});
+var f=document.getElementById("f");if(f)f.addEventListener("submit",function(e){e.preventDefault();var b=f.querySelector("button"),m=document.getElementById("m");b.disabled=true;
+ fetch("/t/"+C+"/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:f.nome.value,telefone:f.telefone.value,mensagem:f.mensagem.value,site:f.site.value})})
+ .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.detail||"Não foi possível enviar.");f.reset();m.textContent="Recebido. Obrigado pelo contato!"})})
+ .catch(function(err){m.textContent=err.message}).then(function(){b.disabled=false})});
+</script>"""
+# na prévia do editor nada é clicável e nada é contado
+INERTE = "<style>a,button,input,textarea{pointer-events:none}</style>"
 
 
-def html_pagina(link: dict, empresa: str) -> str:
+def html_pagina(link: dict, empresa: str, previa=None) -> str:
+    """Monta a página. `previa` (dict com "foto") é a prévia do editor: mesma página, sem script e sem cliques."""
     p, cod = link["pagina"], link["codigo"]
     cor = p.get("cor") or "#0B7A55"
     partes = []
@@ -290,9 +308,15 @@ def html_pagina(link: dict, empresa: str) -> str:
                   '<div class="hp" aria-hidden="true"><label for="site">Não preencha</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>'
                   f'<p class="nota">Ao enviar, você concorda em compartilhar estes dados com {escape(empresa or p["titulo"])}, que responde por eles.</p>'
                   '<button class="b pri" type="submit" style="justify-content:center">Enviar</button><p class="ok" id="m" role="status"></p></form>')
-    foto = (f'<img class="foto" src="/t/{cod}/foto?v={len(link["foto"]["dados"])}" alt="">' if link.get("foto")
+    origem = (previa.get("foto") if previa is not None else f'/t/{cod}/foto?v={len(link["foto"]["dados"])}' if link.get("foto") else None)
+    foto = (f'<img class="foto" src="{escape(origem, quote=True)}" alt="">' if origem
             else f'<div class="letra" aria-hidden="true">{escape(p["titulo"][:1].upper())}</div>')
-    return MODELO.format(cor=cor, sobre_cor="#12241D" if _claro(cor) else "#fff", titulo=escape(p["titulo"]),
+    html = MODELO.format(cor=cor, sobre_cor="#12241D" if _claro(cor) else "#fff", titulo=escape(p["titulo"]),
                          sub=f'<p class="sub">{escape(p["subtitulo"])}</p>' if p.get("subtitulo") else "",
                          sobre=f'<p class="sobre">{escape(p["sobre"])}</p>' if p.get("sobre") else "",
-                         botoes="".join(partes), captar=captar, foto=foto, codigo='"' + cod + '"')
+                         botoes="".join(partes), captar=captar, foto=foto,
+                         script=INERTE if previa is not None else SCRIPT.replace("__CODIGO__", cod))
+    if previa is not None:             # na prévia dá para rolar, mas o teclado não entra nos botões (o texto do cliente já está escapado)
+        for tag in ("<a ", "<button ", "<input ", "<textarea "):
+            html = html.replace(tag, tag + 'tabindex="-1" ')
+    return html

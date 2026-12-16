@@ -325,3 +325,26 @@ def test_planos_salvos_ganham_recursos_novos(app_limpo):
     assert rec == {"basico": ["links", "paginas"], "pro": ["links", "paginas", "regras", "contatos", "serie", "usb"], "leitor": ["usb"]}
     assert planos.atualizar_recursos_salvos() is False                   # só uma vez
     assert planos.PLANOS["pro"]["recursos"] == rec["pro"]
+
+
+def test_previa_da_pagina(app_limpo):
+    c = app_limpo
+    conta(c)
+    # rascunho incompleto: sem título, WhatsApp sem número, tipo desconhecido — a prévia não dá erro
+    r = c.post("/api/links/previa", headers=H, json={"pagina": {"titulo": "", "cor": "#123456", "captar": True, "salvar_contato": True, "botoes": [
+        {"tipo": "whatsapp", "valor": ""}, {"tipo": "instagram", "valor": "@loja", "rotulo": "<b>Siga</b>"}, {"tipo": "xyz", "valor": "1"}]}, "foto": PNG})
+    assert r.status_code == 200, r.text
+    h = r.json()["html"]
+    assert "Seu nome ou negócio" in h and "WhatsApp" in h and "&lt;b&gt;Siga&lt;/b&gt;" in h and "<b>Siga</b>" not in h
+    assert "<script" not in h and "pointer-events:none" in h and 'src="data:image/png;base64,' in h and "#123456" in h
+    assert 'id="f"' in h and "Salvar contato" in h and db.banco().links.count_documents({}) == 0       # nada foi salvo
+    # foto já salva entra pelo endereço dela; qualquer outro endereço é ignorado
+    h = c.post("/api/links/previa", headers=H, json={"pagina": {"titulo": "Loja"}, "foto": "/t/abc234/foto?v=70"}).json()["html"]
+    assert 'src="/t/abc234/foto?v=70"' in h
+    h = c.post("/api/links/previa", headers=H, json={"pagina": {"titulo": "Loja"}, "foto": 'https://x.com/a.png" onerror="alert(1)'}).json()["html"]
+    assert "onerror" not in h and 'class="letra"' in h
+    assert novo(main.app).post("/api/links/previa", headers=H, json={"pagina": {"titulo": "Loja"}}).status_code == 401
+    # a página de verdade continua com o script e sem o estilo da prévia
+    l = c.post("/api/links", headers=H, json={"nome": "Real", "tipo": "pagina", "pagina": {"titulo": "Loja", "botoes": [{"tipo": "pix", "valor": "k@k.com"}]}}).json()
+    real = novo(main.app).get(f"/t/{l['codigo']}", headers=ANDROID).text
+    assert 'var C="' + l["codigo"] + '";' in real and "pointer-events:none" not in real and "sendBeacon" in real
