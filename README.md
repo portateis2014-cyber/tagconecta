@@ -41,7 +41,7 @@ Testes: `python -m pytest -q`
 2. **Serviço**: no Render, New > Blueprint e escolha este repositório (o arquivo `render.yaml` já descreve o serviço `tagconecta-app`). Ou New > Web Service, com:
    - Build: `pip install -r requirements.txt`
    - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-3. **Variáveis** (veja `.env.example`): `MONGODB_URI`, `MONGODB_DB`, `URL_PUBLICA`, `SUPERADMIN_EMAIL`, `SUPERADMIN_SENHA` e, para cobrar, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`.
+3. **Variáveis** (veja `.env.example`): `MONGODB_URI`, `MONGODB_DB`, `URL_PUBLICA`, `SUPERADMIN_EMAIL`, `SUPERADMIN_SENHA` e, para cobrar, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`. `SUPERADMIN_SENHA` é opcional: sem ela, quem se cadastrar em `/cadastro` com o `SUPERADMIN_EMAIL`, enquanto não existir administrador, vira o administrador e escolhe a própria senha.
 4. **Primeiro acesso**: abra `/admin`, entre com o e-mail e a senha do administrador e troque a senha em Conta, dentro do app.
 5. **Mercado Pago**: cadastre o webhook `{URL_PUBLICA}/api/webhooks/mercadopago` com os eventos de Planos e assinaturas. Sem o token, os pedidos de plano chegam como pedido manual: ative o cliente em Clientes e lance o pagamento em Financeiro.
 

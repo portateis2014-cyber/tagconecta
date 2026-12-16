@@ -182,3 +182,28 @@ def test_painel_do_administrador(app_limpo):
     assert c.get("/api/eu").status_code == 401
     assert c.post("/api/auth/entrar", headers=H, json={"email": "ana@loja.com", "senha": t["senha_temporaria"]}).json()["trocar_senha"] is True
     assert any(a["acao"] == "admin" for a in adm.get("/api/admin/auditoria").json())
+
+
+def test_primeiro_acesso_do_administrador(app_limpo, monkeypatch):
+    """Sem SUPERADMIN_SENHA, o dono vira administrador ao se cadastrar com o SUPERADMIN_EMAIL — e só ele, só uma vez."""
+    c = app_limpo
+    db.banco().usuarios.delete_many({})          # como num serviço novo, sem administrador criado na partida
+    db.banco().contas.delete_many({})
+    monkeypatch.setenv("SUPERADMIN_EMAIL", "Dono@Plataforma.com")
+    assert conta(c).json()["redirecionar"] == "/app"                       # outro e-mail: cliente comum
+    assert c.get("/api/admin/resumo").status_code == 403
+    dono = novo(main.app)
+    r = conta(dono, email="dono@plataforma.com", empresa="Plataforma")
+    assert r.json()["redirecionar"] == "/admin"
+    assert dono.get("/api/admin/resumo").status_code == 200
+    eu = dono.get("/api/eu").json()
+    assert eu["usuario"]["superadmin"] is True and eu["usuario"]["trocar_senha"] is False
+    u = db.banco().usuarios.find_one({"email": "dono@plataforma.com"})
+    c2 = db.banco().contas.find_one({"_id": u["conta_id"]})
+    assert c2["status"] == planos.ATIVA and c2["plano"] == "empresa" and "teste_ate" not in c2
+    assert db.banco().usuarios.count_documents({"superadmin": True}) == 1
+    # com administrador já existente, o mesmo e-mail não dá privilégio a mais ninguém
+    db.banco().usuarios.update_one({"_id": u["_id"]}, {"$set": {"email": "antigo@plataforma.com"}})
+    outro = novo(main.app)
+    assert conta(outro, email="dono@plataforma.com", empresa="Intruso").json()["redirecionar"] == "/app"
+    assert outro.get("/api/admin/resumo").status_code == 403

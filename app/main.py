@@ -217,20 +217,29 @@ def cadastro(request: Request, dados: dict = Body(...)):
     b = db.banco()
     if b.usuarios.find_one({"email": email}):
         raise HTTPException(409, "Já existe uma conta com este e-mail. Use a opção Entrar.")
+    # Primeiro acesso do dono da plataforma: quem se cadastra com o SUPERADMIN_EMAIL, enquanto ainda não
+    # existe administrador, vira o administrador e escolhe a própria senha (ninguém mais a conhece).
+    admin = email == (os.getenv("SUPERADMIN_EMAIL") or "").strip().lower() and not b.usuarios.find_one({"superadmin": True})
     cid = db.proximo_id("contas")
-    b.contas.insert_one({"_id": cid, "nome": empresa, "telefone": re.sub(r"[^0-9+() -]", "", str(dados.get("telefone") or ""))[:20],
-                         "status": planos.TESTE, "plano": planos.PLANO_TESTE, "teste_ate": planos.fim_do_teste(),
-                         "criado_em": db.agora()})
+    conta = {"_id": cid, "nome": empresa, "telefone": re.sub(r"[^0-9+() -]", "", str(dados.get("telefone") or ""))[:20],
+             "status": planos.TESTE, "plano": planos.PLANO_TESTE, "teste_ate": planos.fim_do_teste(), "criado_em": db.agora()}
+    if admin:
+        conta.pop("teste_ate")
+        conta.update(status=planos.ATIVA, plano="empresa", padrao=True)
+    b.contas.insert_one(conta)
     uid = db.proximo_id("usuarios")
+    usuario = {"_id": uid, "conta_id": cid, "nome": nome, "email": email, "senha": auth.hash_senha(senha),
+               "papel": "dono", "ativo": True, "criado_em": db.agora(), "aceite_termos_em": db.agora(),
+               "aceite_termos_versao": TERMOS_VERSAO}
+    if admin:
+        usuario["superadmin"] = True
     try:
-        b.usuarios.insert_one({"_id": uid, "conta_id": cid, "nome": nome, "email": email, "senha": auth.hash_senha(senha),
-                               "papel": "dono", "ativo": True, "criado_em": db.agora(), "aceite_termos_em": db.agora(),
-                               "aceite_termos_versao": TERMOS_VERSAO})
+        b.usuarios.insert_one(usuario)
     except DuplicateKeyError:
         b.contas.delete_one({"_id": cid})
         raise HTTPException(409, "Já existe uma conta com este e-mail. Use a opção Entrar.") from None
-    auth.auditar(cid, "cadastro", f"Conta criada por {email}", request, uid)
-    resp = JSONResponse({"ok": True, "redirecionar": "/app"})
+    auth.auditar(cid, "cadastro", f"Conta criada por {email}" + (" (administrador da plataforma)" if admin else ""), request, uid)
+    resp = JSONResponse({"ok": True, "redirecionar": "/admin" if admin else "/app"})
     auth.criar_sessao(resp, uid, request)
     return resp
 
