@@ -312,3 +312,16 @@ def test_regras_do_link(app_limpo):
                  {"fora": {"de": "08:00", "ate": "18:00", "dias": [], "destino": "https://x.com"}},
                  {"fora": {"de": "8h", "ate": "18:00", "dias": ["seg"], "destino": "https://x.com"}}, {"valido_ate": "amanhã"}, {"ios": "ht tp://x"}):
         assert c.patch(f"/api/links/{l['id']}", headers=H, json={"regras": ruim}).status_code == 400, ruim
+
+
+def test_planos_salvos_ganham_recursos_novos(app_limpo):
+    b = db.banco()
+    b.sistema.insert_one({"_id": "planos", "plano_teste": "pro", "dias_teste": 7, "planos": [
+        {"chave": "basico", "nome": "Básico", "ordem": 0, "preco": 10, "usuarios": 1, "links": 5, "recursos": ["links"]},
+        {"chave": "pro", "nome": "Pro", "ordem": 1, "preco": 50, "usuarios": 3, "links": 50, "recursos": ["links", "serie", "usb"]},
+        {"chave": "leitor", "nome": "Só leitor", "ordem": 2, "preco": 5, "usuarios": 1, "links": 0, "recursos": ["usb"]}]})
+    assert planos.atualizar_recursos_salvos() is True
+    rec = {p["chave"]: p["recursos"] for p in b.sistema.find_one({"_id": "planos"})["planos"]}
+    assert rec == {"basico": ["links", "paginas"], "pro": ["links", "paginas", "regras", "contatos", "serie", "usb"], "leitor": ["usb"]}
+    assert planos.atualizar_recursos_salvos() is False                   # só uma vez
+    assert planos.PLANOS["pro"]["recursos"] == rec["pro"]

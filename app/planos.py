@@ -25,6 +25,7 @@ RECURSOS = {
     "equipe": "Vários usuários na conta",
 }
 TODOS = list(RECURSOS)
+VERSAO_RECURSOS = 2   # 2: entraram páginas, regras e contatos
 PLANOS = {
     "essencial": {"nome": "Essencial", "preco": 29.90, "usuarios": 1, "links": 25, "recursos": ["links", "paginas", "inventario"],
                   "descricao": "Cartão digital e links que você troca depois, sem regravar a etiqueta."},
@@ -64,6 +65,23 @@ def carregar(forcar: bool = False):
     DIAS_TESTE = int(d.get("dias_teste") if d.get("dias_teste") is not None else DIAS_TESTE)
     if d.get("plano_teste") in PLANOS:
         PLANO_TESTE = d["plano_teste"]
+
+
+def atualizar_recursos_salvos():
+    """Planos salvos antes de um recurso existir ganham o recurso novo uma vez (depois vale o que o administrador marcar)."""
+    d = _banco().sistema.find_one({"_id": "planos"})
+    if not d or not d.get("planos") or d.get("versao_recursos", 1) >= VERSAO_RECURSOS:
+        return False
+    for p in d["planos"]:
+        r = list(p.get("recursos") or [])
+        if "links" in r:
+            r.append("paginas")
+        if "serie" in r:
+            r += ["regras", "contatos"]
+        p["recursos"] = [x for x in TODOS if x in r]
+    _banco().sistema.update_one({"_id": "planos"}, {"$set": {"planos": d["planos"], "versao_recursos": VERSAO_RECURSOS}})
+    carregar(forcar=True)
+    return True
 
 
 def visiveis(atual: str | None = None) -> dict:
@@ -118,6 +136,7 @@ def salvar(dados: dict) -> dict:
     mudou = {p["chave"]: (PLANOS[p["chave"]]["preco"], p["preco"]) for p in novos
              if p["chave"] in PLANOS and float(PLANOS[p["chave"]]["preco"]) != p["preco"]}
     _banco().sistema.update_one({"_id": "planos"}, {"$set": {"planos": novos, "dias_teste": dias, "plano_teste": teste,
+                                                            "versao_recursos": VERSAO_RECURSOS,
                                                             "atualizado_em": agora().isoformat()}}, upsert=True)
     carregar(forcar=True)
     return {"mudou_preco": mudou}

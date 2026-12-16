@@ -47,6 +47,8 @@ def _preparar_saas():
                                "ativo": True, "trocar_senha": True, "criado_em": db.agora()})
         log.info("Superadmin %s criado", email)
     b.sessoes.delete_many({"expira": {"$lt": time.time()}})
+    if planos.atualizar_recursos_salvos():
+        log.info("Planos salvos receberam os recursos novos")
 
 
 @asynccontextmanager
