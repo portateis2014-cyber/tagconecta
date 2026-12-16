@@ -1317,7 +1317,7 @@ async function iniciarNuvem() {
   if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return;   // site estático, sem servidor
   nuvem.eu = await r.json(); nuvem.on = true;
   $('#nav-conta').hidden = false;
-  $('#usb-ajuda').insertAdjacentText('beforeend', location.origin === 'https://tagconecta.onrender.com' ? '' : ' Neste endereço, abra a ponte com a opção --origem ' + location.origin + '.');
+  $('#usb-ajuda').insertAdjacentText('beforeend', ['https://tagconecta.onrender.com', 'https://tagconecta-app.onrender.com'].includes(location.origin) ? '' : ' Neste endereço, abra a ponte com a opção --origem ' + location.origin + '.');
   nuvem.puxando = true;
   try {
     const [pf, lk] = await Promise.all([apiN('/api/perfis'), apiN('/api/links')]);
