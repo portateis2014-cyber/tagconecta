@@ -11,7 +11,7 @@ Rodar:                python tagconecta_ponte.py
 Testar sem leitor:    python tagconecta_ponte.py --simular
 
 O programa escuta só neste computador (127.0.0.1) e só aceita páginas das
-origens liberadas (por padrão, https://tagconecta.onrender.com). Para liberar
+origens liberadas (por padrão, https://tagconecta.onrender.com e https://tagconecta-app.onrender.com). Para liberar
 outro endereço:       python tagconecta_ponte.py --origem https://meusite.com.br
 
 Nesta versão: etiquetas NFC Forum Tipo 2 (NTAG210/212/213/215/216, MIFARE
@@ -28,7 +28,7 @@ import time
 
 VERSAO = "1.0"
 PORTA = 27123
-ORIGENS = ["https://tagconecta.onrender.com"]
+ORIGENS = ["https://tagconecta.onrender.com", "https://tagconecta-app.onrender.com"]
 
 
 class ErroPonte(Exception):
