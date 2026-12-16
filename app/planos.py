@@ -16,6 +16,9 @@ DIAS_TESTE = int(os.getenv("DIAS_TESTE", "14"))
 # O que cada plano libera. Ler e gravar uma etiqueta por vez faz parte de todos.
 RECURSOS = {
     "links": "Links dinâmicos com estatísticas",
+    "paginas": "Cartão digital e páginas de links",
+    "regras": "Destino por aparelho, horário e validade",
+    "contatos": "Captação de contatos nas páginas",
     "serie": "Gravação em série e com planilha",
     "inventario": "Inventário de etiquetas",
     "usb": "Leitor USB no computador",
@@ -23,10 +26,10 @@ RECURSOS = {
 }
 TODOS = list(RECURSOS)
 PLANOS = {
-    "essencial": {"nome": "Essencial", "preco": 29.90, "usuarios": 1, "links": 25, "recursos": ["links", "inventario"],
-                  "descricao": "Para quem grava as próprias etiquetas e quer trocar o destino depois."},
+    "essencial": {"nome": "Essencial", "preco": 29.90, "usuarios": 1, "links": 25, "recursos": ["links", "paginas", "inventario"],
+                  "descricao": "Cartão digital e links que você troca depois, sem regravar a etiqueta."},
     "profissional": {"nome": "Profissional", "preco": 79.90, "usuarios": 3, "links": 300, "recursos": TODOS, "destaque": True,
-                     "descricao": "Produção em série, planilha e leitor USB para quem vende etiquetas."},
+                     "descricao": "Regras por aparelho e horário, captação de contatos, série, planilha e leitor USB."},
     "empresa": {"nome": "Empresa", "preco": 199.00, "usuarios": 10, "links": 3000, "recursos": TODOS,
                 "descricao": "Equipe maior e volume alto de etiquetas e links."},
 }

@@ -3,7 +3,7 @@
 Páginas:  /  (site)   /entrar   /cadastro   /app (o app de etiquetas)   /admin (painel da plataforma)   /termos
 API:      /api/auth/*   /api/eu   /api/usuarios   /api/assinatura/*   /api/links   /api/perfis   /api/inventario
           /api/relatorios   /api/admin/*   /api/publico/planos   /api/webhooks/mercadopago
-Links:    /t/{codigo}  redireciona para o destino do link dinâmico e conta o toque
+Links:    /t/{codigo}  conta o toque e abre a página (cartão digital) ou redireciona para o destino da vez
 """
 import json
 import logging
@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pymongo.errors import DuplicateKeyError
 
-from . import auth, config, db, pagamentos, planos
+from . import auth, config, db, paginas, pagamentos, planos
 from .auth import Contexto, contexto, superadmin
 
 log = logging.getLogger("tagconecta")
@@ -409,6 +409,7 @@ async def webhook_mp(request: Request):
 # ---------------------------------------------------------------- links dinâmicos
 
 ALFABETO = "abcdefghjkmnpqrstuvwxyz23456789"   # sem letras e números que se confundem
+ROBOS = re.compile(r"bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|curl|wget|python-requests", re.I)
 
 
 def _destino(v) -> str:
@@ -419,9 +420,13 @@ def _destino(v) -> str:
 
 
 def _link_publico(l, base) -> dict:
-    return {"id": l["_id"], "codigo": l["codigo"], "nome": l.get("nome"), "destino": l.get("destino"), "ativo": l.get("ativo", True),
-            "toques": l.get("toques", 0), "ultimo_toque": l.get("ultimo_toque"), "criado_em": l.get("criado_em"),
-            "url": f"{base}/t/{l['codigo']}"}
+    d = {"id": l["_id"], "codigo": l["codigo"], "nome": l.get("nome"), "tipo": l.get("tipo", "destino"), "destino": l.get("destino"),
+         "ativo": l.get("ativo", True), "toques": l.get("toques", 0), "ultimo_toque": l.get("ultimo_toque"),
+         "criado_em": l.get("criado_em"), "url": f"{base}/t/{l['codigo']}", "regras": l.get("regras") or {}}
+    if d["tipo"] == "pagina":
+        d.update(pagina=l.get("pagina"), contatos=l.get("contatos", 0),
+                 foto_url=f"/t/{l['codigo']}/foto?v={len(l['foto']['dados'])}" if l.get("foto") else None)
+    return d
 
 
 def _link(ctx: Contexto, link_id: int) -> dict:
@@ -429,6 +434,27 @@ def _link(ctx: Contexto, link_id: int) -> dict:
     if not l:
         raise HTTPException(404, "Link não encontrado.")
     return l
+
+
+def _conteudo_do_link(ctx: Contexto, dados: dict, tipo: str) -> dict:
+    """Valida o que veio do app para um link de destino ou uma página, conferindo o que o plano libera."""
+    campos = {}
+    if tipo == "pagina":
+        if "pagina" in dados:
+            ctx.exigir_recurso("paginas")
+            campos["pagina"] = paginas.limpar_pagina(dados["pagina"])
+            if campos["pagina"]["captar"]:
+                ctx.exigir_recurso("contatos")
+        if "foto" in dados:
+            campos["foto"] = paginas.limpar_foto(dados["foto"])
+    else:
+        if "destino" in dados:
+            campos["destino"] = _destino(dados["destino"])
+        if "regras" in dados:
+            campos["regras"] = paginas.limpar_regras(dados["regras"])
+            if campos["regras"]:
+                ctx.exigir_recurso("regras")
+    return campos
 
 
 @app.get("/api/links")
@@ -445,10 +471,13 @@ def criar_link(request: Request, dados: dict = Body(...), ctx: Contexto = Depend
     nome = str(dados.get("nome") or "").strip()[:80]
     if len(nome) < 2:
         raise HTTPException(400, "Dê um nome ao link, para achar depois.")
-    destino = _destino(dados.get("destino"))
+    tipo = "pagina" if dados.get("tipo") == "pagina" else "destino"
+    conteudo = _conteudo_do_link(ctx, {"pagina": dados.get("pagina"), "foto": dados.get("foto")} if tipo == "pagina"
+                                 else {"destino": dados.get("destino"), "regras": dados.get("regras")}, tipo)
+    conteudo = {k: v for k, v in conteudo.items() if v not in (None, {})}
     for _ in range(8):
         doc = {"_id": db.proximo_id("links"), "conta_id": ctx.conta_id, "codigo": "".join(secrets.choice(ALFABETO) for _ in range(6)),
-               "nome": nome, "destino": destino, "ativo": True, "toques": 0, "criado_em": db.agora(), "criado_por": ctx.usuario["_id"]}
+               "nome": nome, "tipo": tipo, "ativo": True, "toques": 0, "criado_em": db.agora(), "criado_por": ctx.usuario["_id"], **conteudo}
         try:
             db.banco().links.insert_one(doc)
             break
@@ -456,7 +485,8 @@ def criar_link(request: Request, dados: dict = Body(...), ctx: Contexto = Depend
             continue
     else:
         raise HTTPException(500, "Não foi possível gerar o código do link. Tente de novo.")
-    auth.auditar(ctx, "links", f"Link {doc['codigo']} criado para {destino[:120]}", request)
+    auth.auditar(ctx, "links", f"Página {doc['codigo']} criada ({nome})" if tipo == "pagina"
+                 else f"Link {doc['codigo']} criado para {doc['destino'][:120]}", request)
     return _link_publico(doc, _url_base(request))
 
 
@@ -464,15 +494,15 @@ def criar_link(request: Request, dados: dict = Body(...), ctx: Contexto = Depend
 def alterar_link(link_id: int, request: Request, dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
     ctx.exigir_ativa()
     l = _link(ctx, link_id)
-    campos = {}
+    campos = _conteudo_do_link(ctx, dados, l.get("tipo", "destino"))
+    tirar = {k: "" for k in ("foto", "regras") if k in campos and not campos[k]}
+    campos = {k: v for k, v in campos.items() if k not in tirar}
     if "nome" in dados and len(str(dados["nome"]).strip()) >= 2:
         campos["nome"] = str(dados["nome"]).strip()[:80]
-    if "destino" in dados:
-        campos["destino"] = _destino(dados["destino"])
     if "ativo" in dados:
         campos["ativo"] = bool(dados["ativo"])
-    if campos:
-        db.banco().links.update_one({"_id": link_id}, {"$set": campos})
+    if campos or tirar:
+        db.banco().links.update_one({"_id": link_id}, {**({"$set": campos} if campos else {}), **({"$unset": tirar} if tirar else {})})
         if campos.get("destino") and campos["destino"] != l.get("destino"):
             auth.auditar(ctx, "links", f"Link {l['codigo']}: destino trocado para {campos['destino'][:120]}", request)
     return _link_publico(db.banco().links.find_one({"_id": link_id}), _url_base(request))
@@ -486,20 +516,71 @@ def apagar_link(link_id: int, request: Request, ctx: Contexto = Depends(contexto
     b.links.delete_one({"_id": link_id})
     b.toques.delete_many({"link_id": link_id})
     b.toques_etiqueta.delete_many({"link_id": link_id})
+    b.contatos.delete_many({"link_id": link_id})
     auth.auditar(ctx, "links", f"Link {l['codigo']} apagado", request)
     return {"ok": True}
+
+
+def _ultimos_dias(n=30):
+    hoje = date.today()
+    return [(hoje - timedelta(days=i)).isoformat() for i in range(n - 1, -1, -1)]
+
+
+def _somar(docs, campo, chaves):
+    return {k: sum((t.get(campo) or {}).get(k, 0) for t in docs) for k in chaves}
+
+
+@app.get("/api/links/resumo")
+def resumo_links(ctx: Contexto = Depends(contexto)):
+    """Leituras de todos os links da conta nos últimos 30 dias."""
+    b, dias = db.banco(), _ultimos_dias()
+    docs = list(b.toques.find({"conta_id": ctx.conta_id, "dia": {"$gte": dias[0]}}))
+    por_dia, por_link = dict.fromkeys(dias, 0), {}
+    for t in docs:
+        if t["dia"] in por_dia:
+            por_dia[t["dia"]] += t.get("n", 0)
+            por_link[t["link_id"]] = por_link.get(t["link_id"], 0) + t.get("n", 0)
+    nomes = {l["_id"]: l.get("nome") for l in b.links.find({"conta_id": ctx.conta_id}, {"nome": 1})}
+    return {"total": sum(por_dia.values()), "dias": [{"dia": d, "n": n} for d, n in por_dia.items()],
+            "aparelhos": _somar(docs, "ap", ("android", "ios", "outros")), "origem": _somar(docs, "o", ("nfc", "qr")),
+            "mais_lidos": [{"id": k, "nome": nomes.get(k, "Link apagado"), "n": n}
+                           for k, n in sorted(por_link.items(), key=lambda x: -x[1])[:5] if n],
+            "contatos": b.contatos.count_documents({"conta_id": ctx.conta_id})}
 
 
 @app.get("/api/links/{link_id}/estatisticas")
 def estatisticas_link(link_id: int, ctx: Contexto = Depends(contexto)):
     l = _link(ctx, link_id)
-    b = db.banco()
-    por_dia = {t["dia"]: t["n"] for t in b.toques.find({"link_id": link_id})}
-    hoje = date.today()
-    dias = [{"dia": (hoje - timedelta(days=i)).isoformat(), "n": por_dia.get((hoje - timedelta(days=i)).isoformat(), 0)} for i in range(29, -1, -1)]
+    b, dias = db.banco(), _ultimos_dias()
+    docs = list(b.toques.find({"link_id": link_id, "dia": {"$gte": dias[0]}}))
+    por_dia = {t["dia"]: t.get("n", 0) for t in docs}
     etiquetas = [{"uid": t["uid"], "n": t["n"], "ultimo": t.get("ultimo")}
                  for t in b.toques_etiqueta.find({"link_id": link_id}).sort("n", -1).limit(50)]
-    return {"total": l.get("toques", 0), "ultimo_toque": l.get("ultimo_toque"), "dias": dias, "etiquetas": etiquetas}
+    cliques = l.get("cliques") or {}
+    botoes = [{"rotulo": x["rotulo"], "n": cliques.get(x["id"], 0)} for x in (l.get("pagina") or {}).get("botoes", [])]
+    if (l.get("pagina") or {}).get("salvar_contato"):
+        botoes.append({"rotulo": "Salvar contato", "n": cliques.get("vcard", 0)})
+    return {"total": l.get("toques", 0), "ultimo_toque": l.get("ultimo_toque"), "dias": [{"dia": d, "n": por_dia.get(d, 0)} for d in dias],
+            "etiquetas": etiquetas, "aparelhos": _somar(docs, "ap", ("android", "ios", "outros")),
+            "origem": _somar(docs, "o", ("nfc", "qr")), "horas": [sum((t.get("h") or {}).get(f"{h:02d}", 0) for t in docs) for h in range(24)],
+            "botoes": botoes, "contatos": l.get("contatos", 0)}
+
+
+@app.get("/api/links/{link_id}/contatos")
+def contatos_do_link(link_id: int, ctx: Contexto = Depends(contexto)):
+    _link(ctx, link_id)
+    return [{"id": c["_id"], "nome": c.get("nome"), "telefone": c.get("telefone"), "mensagem": c.get("mensagem"), "em": c.get("em")}
+            for c in db.banco().contatos.find({"link_id": link_id}).sort("_id", -1).limit(2000)]
+
+
+@app.delete("/api/links/{link_id}/contatos/{contato_id}")
+def apagar_contato(link_id: int, contato_id: int, request: Request, ctx: Contexto = Depends(contexto)):
+    ctx.exigir("admin")
+    _link(ctx, link_id)
+    if db.banco().contatos.delete_one({"_id": contato_id, "link_id": link_id}).deleted_count:
+        db.banco().links.update_one({"_id": link_id}, {"$inc": {"contatos": -1}})
+        auth.auditar(ctx, "links", f"Contato {contato_id} apagado", request)
+    return {"ok": True}
 
 
 AVISO = """<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -509,25 +590,95 @@ main{{max-width:420px;padding:24px;text-align:center}}h1{{font-size:22px}}p{{col
 <body><main><h1>{t}</h1><p>{m}</p></main></body></html>"""
 
 
-@app.get("/t/{codigo}", include_in_schema=False)
-def toque(codigo: str, u: str = ""):
-    """Endereço gravado na etiqueta: conta o toque e manda para o destino atual do link."""
+def _aviso(titulo, mensagem, status):
+    return HTMLResponse(AVISO.format(t=titulo, m=mensagem), status_code=status)
+
+
+def _link_aberto(codigo: str):
+    """Link do endereço gravado na etiqueta. Devolve (link, conta, aviso): com aviso, o link não pode ser usado agora."""
     b = db.banco()
     l = b.links.find_one({"codigo": codigo}) if re.fullmatch(r"[a-z0-9]{4,12}", codigo) else None
     if not l:
-        return HTMLResponse(AVISO.format(t="Link não encontrado", m="Esta etiqueta aponta para um link que não existe mais."), status_code=404)
+        return None, None, _aviso("Link não encontrado", "Esta etiqueta aponta para um link que não existe mais.", 404)
     conta = b.contas.find_one({"_id": l["conta_id"]}) or {}
     vencida = config.LINKS_APOS_VENCER != "manter" and not planos.situacao(conta)["pode_usar"]
     if not l.get("ativo", True) or vencida:
-        return HTMLResponse(AVISO.format(t="Link indisponível", m="Este link está pausado no momento. Tente de novo mais tarde."), status_code=410)
-    b.toques.update_one({"link_id": l["_id"], "dia": date.today().isoformat()},
-                        {"$inc": {"n": 1}, "$setOnInsert": {"conta_id": l["conta_id"]}}, upsert=True)
-    uid = re.sub(r"[^0-9A-Fa-f]", "", u)[:20].upper()
-    if uid:
-        b.toques_etiqueta.update_one({"link_id": l["_id"], "uid": uid},
-                                     {"$inc": {"n": 1}, "$set": {"ultimo": db.agora()}, "$setOnInsert": {"conta_id": l["conta_id"]}}, upsert=True)
-    b.links.update_one({"_id": l["_id"]}, {"$inc": {"toques": 1}, "$set": {"ultimo_toque": db.agora()}})
-    return RedirectResponse(l["destino"], status_code=302, headers={"Cache-Control": "no-store"})
+        return l, conta, _aviso("Link indisponível", "Este link está pausado no momento. Tente de novo mais tarde.", 410)
+    return l, conta, None
+
+
+@app.get("/t/{codigo}", include_in_schema=False)
+def toque(codigo: str, request: Request, u: str = "", q: str = "", ver: str = ""):
+    """Endereço gravado na etiqueta: conta o toque e abre a página ou manda para o destino da vez."""
+    l, conta, aviso = _link_aberto(codigo)
+    if aviso:
+        return aviso
+    b, agora, ua = db.banco(), datetime.now(), request.headers.get("user-agent", "")
+    pagina = l.get("tipo") == "pagina"
+    destino = None if pagina else paginas.escolher_destino(l, ua, agora)
+    if not pagina and not destino:
+        return _aviso("Link encerrado", "O prazo deste link terminou.", 410)
+    if not ver and not ROBOS.search(ua):   # a conferência do dono (?ver=1), prévias de mensagem e robôs não são leituras
+        b.toques.update_one({"link_id": l["_id"], "dia": agora.date().isoformat()},
+                            {"$inc": {"n": 1, "ap." + paginas.aparelho(ua): 1, f"h.{agora.hour:02d}": 1, "o." + ("qr" if q else "nfc"): 1},
+                             "$setOnInsert": {"conta_id": l["conta_id"]}}, upsert=True)
+        uid = re.sub(r"[^0-9A-Fa-f]", "", u)[:20].upper()
+        if uid:
+            b.toques_etiqueta.update_one({"link_id": l["_id"], "uid": uid},
+                                         {"$inc": {"n": 1}, "$set": {"ultimo": db.agora()}, "$setOnInsert": {"conta_id": l["conta_id"]}}, upsert=True)
+        b.links.update_one({"_id": l["_id"]}, {"$inc": {"toques": 1}, "$set": {"ultimo_toque": db.agora()}})
+    if pagina:
+        return HTMLResponse(paginas.html_pagina(l, conta.get("nome", "")), headers={"Cache-Control": "no-store"})
+    return RedirectResponse(destino, status_code=302, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/t/{codigo}/foto", include_in_schema=False)
+def foto_da_pagina(codigo: str):
+    l, _conta, aviso = _link_aberto(codigo)
+    if aviso or not l.get("foto"):
+        raise HTTPException(404, "Sem foto.")
+    return Response(bytes(l["foto"]["dados"]), media_type=l["foto"]["tipo"], headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/t/{codigo}/contato.vcf", include_in_schema=False)
+def contato_da_pagina(codigo: str):
+    l, _conta, aviso = _link_aberto(codigo)
+    if aviso or l.get("tipo") != "pagina" or not l["pagina"].get("salvar_contato"):
+        raise HTTPException(404, "Contato não disponível.")
+    return Response(paginas.vcard(l), media_type="text/vcard; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="contato-{codigo}.vcf"', "Cache-Control": "no-store"})
+
+
+@app.post("/t/{codigo}/b/{botao}", include_in_schema=False)
+def clique_no_botao(codigo: str, botao: str, request: Request):
+    """Conta o clique em um botão da página (chamado pela própria página, sem dados de quem clicou)."""
+    l, _conta, aviso = _link_aberto(codigo)
+    ids = {x["id"] for x in ((l or {}).get("pagina") or {}).get("botoes", [])} | {"vcard"}
+    if not aviso and botao in ids and not ROBOS.search(request.headers.get("user-agent", "")):
+        auth.limitar("clique:" + auth.ip(request), maximo=120, janela=3600)
+        db.banco().links.update_one({"_id": l["_id"]}, {"$inc": {"cliques." + botao: 1}})
+    return Response(status_code=204)
+
+
+@app.post("/t/{codigo}/contato", include_in_schema=False)
+def deixar_contato(codigo: str, request: Request, dados: dict = Body(...)):
+    """Visitante deixa nome e telefone no formulário da página."""
+    l, _conta, aviso = _link_aberto(codigo)
+    if aviso or l.get("tipo") != "pagina" or not l["pagina"].get("captar"):
+        raise HTTPException(404, "Esta página não recebe contatos.")
+    if str(dados.get("site") or "").strip():      # campo escondido: só robô preenche
+        return {"ok": True}
+    auth.limitar("contato:" + auth.ip(request), maximo=6, janela=3600)
+    nome, tel = paginas._texto(dados.get("nome"), 80), re.sub(r"[^0-9+() -]", "", str(dados.get("telefone") or ""))[:30].strip()
+    if len(nome) < 2 or len(re.sub(r"\D", "", tel)) < 8:
+        raise HTTPException(400, "Informe seu nome e um telefone com DDD.")
+    b = db.banco()
+    if b.contatos.count_documents({"link_id": l["_id"]}) >= 5000:
+        raise HTTPException(429, "Esta página não está recebendo contatos no momento.")
+    b.contatos.insert_one({"_id": db.proximo_id("contatos"), "link_id": l["_id"], "conta_id": l["conta_id"], "nome": nome,
+                           "telefone": tel, "mensagem": paginas._texto(dados.get("mensagem"), 500), "em": db.agora()})
+    b.links.update_one({"_id": l["_id"]}, {"$inc": {"contatos": 1}})
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- dados na nuvem: perfis, inventário, relatórios

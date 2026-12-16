@@ -246,6 +246,18 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 .barras i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:1px}
 .barras-leg{display:flex;justify-content:space-between;font:400 11.5px var(--mono);color:var(--muted);margin-top:4px}
 .mini-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mini-acoes a.btn{text-decoration:none}
+.painel-res{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.painel-res p{margin:0}
+.pg-botao{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pg-botao .fila{flex-wrap:nowrap;align-items:center}.pg-botao select{flex:1;min-width:0}
+.pg-foto{width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.pg-cor{display:flex;align-items:center;gap:8px;font:600 13px/1 var(--body);margin-left:auto}
+.pg-cor input{width:44px;height:36px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.pg-dias{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 12px}.pg-dias legend{font:600 13px/1.3 var(--body);padding:0;margin-bottom:6px}
+.pg-dias label{display:flex;align-items:center;gap:5px;font-size:14px;min-height:32px;cursor:pointer}
+.pg-clique{position:relative;display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;overflow:hidden;font-size:14px;margin-top:4px;border:1px solid var(--line)}
+.pg-clique i{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.14}.pg-clique span,.pg-clique b{position:relative}
 .mini-acoes .btn{min-height:34px;padding:5px 10px;font-size:13px;border-radius:9px}
 </style>
 <section class="vista" id="v-conta" hidden>
@@ -271,6 +283,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 
 <style>
 .veu{position:fixed;inset:0;z-index:20;background:rgba(6,18,13,.6);display:flex;align-items:flex-end;justify-content:center}
+.folha>*{flex-shrink:0}
 .folha{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px;display:flex;flex-direction:column;gap:12px}
 .folha-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .grade-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -279,7 +292,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 .grupo-tit{font:600 11.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .campo{display:flex;flex-direction:column;gap:4px}
 .campo label{font:600 13px/1.3 var(--body)}
-.campo input,.campo textarea,.campo select{font:400 16px/1.4 var(--body);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.campo input,.campo textarea,.campo select,.pg-botao input,.pg-botao select{font:400 16px/1.4 var(--body);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .campo textarea{min-height:88px;resize:vertical}
 .dica{font-size:12.5px;color:var(--muted)}
 .erro{font-size:13.5px;color:var(--bad);font-weight:500}
@@ -489,7 +502,7 @@ function descrever(n) {
     let m;
     if (nuvem.on && u.startsWith(nuvem.eu.url_publica + '/t/') && (m = u.slice(nuvem.eu.url_publica.length).match(/^\/t\/([a-z0-9]{4,12})(\?u=)?/))) {
       const l = nuvem.links.find(x => x.codigo === m[1]);
-      return { icone: 'link', tipo: 'Link dinâmico', tit: l ? l.nome : u, sub: (l ? 'leva para ' + l.destino : '') + (m[2] ? ' · conta por etiqueta' : ''), href: m[2] ? '' : href, copia: u };
+      return { icone: 'link', tipo: 'Link dinâmico', tit: l ? l.nome : u, sub: (l ? (l.tipo === 'pagina' ? 'abre a página “' + l.pagina.titulo + '”' : 'leva para ' + l.destino) : '') + (m[2] ? ' · conta por etiqueta' : ''), href: m[2] ? '' : href, copia: u };
     }
     if ((m = u.match(/^https?:\/\/(?:wa\.me|api\.whatsapp\.com\/send\?phone=)\/?(\d+)/i))) { let msg = ''; try { msg = decodeURIComponent((u.match(/[?&]text=([^&]*)/) || [])[1] || ''); } catch (_) {} return { icone: 'chat', tipo: 'WhatsApp', tit: '+' + m[1], sub: msg, href, copia: u }; }
     const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, ' ')); } catch (_) { return x; } };
@@ -1335,18 +1348,20 @@ async function iniciarNuvem() {
 async function desenharConta() {
   if (!nuvem.on) return;
   const eu = nuvem.eu, sit = eu.situacao, dono = eu.usuario.papel === 'dono', gere = dono || eu.usuario.papel === 'admin';
-  let a = null, usuarios = [], rels = [];
-  try { [a, usuarios, rels, nuvem.links] = await Promise.all([apiN('/api/assinatura'), apiN('/api/usuarios'), apiN('/api/relatorios'), apiN('/api/links')]); } catch (e) { $('#conta-corpo').innerHTML = `<div class="cartao"><p class="vazio">${esc(e.message)}</p></div>`; return; }
+  let a = null, usuarios = [], rels = [], res = null;
+  try { [a, usuarios, rels, nuvem.links, res] = await Promise.all([apiN('/api/assinatura'), apiN('/api/usuarios'), apiN('/api/relatorios'), apiN('/api/links'), apiN('/api/links/resumo').catch(() => null)]); } catch (e) { $('#conta-corpo').innerHTML = `<div class="cartao"><p class="vazio">${esc(e.message)}</p></div>`; return; }
   const rec = eu.recursos, temLinks = eu.plano.recursos.includes('links');
   const planosHtml = Object.entries(a.planos).map(([k, pl]) => `<div class="plano ${k === a.atual.chave && sit.status === 'ativa' ? 'atual' : ''}"><b>${esc(pl.nome)}</b><span class="preco">${reais(pl.preco)} por mês · ${pl.usuarios} ${pl.usuarios > 1 ? 'usuários' : 'usuário'} · ${pl.links} links</span><p>${esc((pl.recursos || []).map(x => rec[x]).filter(Boolean).join(' · ') || 'Ler e gravar etiquetas')}</p>${dono ? (k === a.atual.chave && sit.status === 'ativa' ? '<span class="dica">Seu plano atual.</span>' : `<button class="btn ${pl.destaque ? 'pri' : ''}" type="button" data-acao="assinar" data-plano="${esc(k)}">Assinar ${esc(pl.nome)}</button>`) : ''}</div>`).join('');
-  const linksHtml = nuvem.links.map((l, i) => `<div class="reg larga"><span class="selo">${ic('link')}</span><div><div class="tipo">${l.ativo ? '' : '<span class="etq">pausado</span> '}${plural(l.toques, 'leitura', 'leituras')}${l.ultimo_toque ? ' · última em ' + esc(new Date(l.ultimo_toque.replace(' ', 'T')).toLocaleDateString('pt-BR')) : ''}</div><div class="tit">${esc(l.nome)}</div><div class="det">${esc(l.url)}<br>leva para ${esc(l.destino)}</div></div><div class="mini-acoes" style="grid-column:2"><button class="btn" type="button" data-acao="link-usar" data-i="${i}">Gravar</button><button class="btn" type="button" data-acao="link-editar" data-i="${i}">Trocar destino</button><button class="btn" type="button" data-acao="link-stats" data-i="${i}">Leituras</button><button class="btn" type="button" data-acao="link-copiar" data-i="${i}">Copiar</button><button class="btn" type="button" data-acao="link-pausar" data-i="${i}">${l.ativo ? 'Pausar' : 'Reativar'}</button>${gere ? `<button class="btn perigo" type="button" data-acao="link-apagar" data-i="${i}">Apagar</button>` : ''}</div></div>`).join('');
+  const linksHtml = nuvem.links.map((l, i) => { const pg = l.tipo === 'pagina', rg = l.regras || {}, nRegras = ['ios', 'android', 'fora', 'valido_ate'].filter(k => rg[k]).length; return `<div class="reg larga"><span class="selo">${ic(pg ? 'cartao' : 'link')}</span><div><div class="tipo">${l.ativo ? '' : '<span class="etq">pausado</span> '}${pg ? 'Página · ' : ''}${plural(l.toques, 'leitura', 'leituras')}${pg && l.contatos ? ' · ' + plural(l.contatos, 'contato', 'contatos') : ''}${l.ultimo_toque ? ' · última em ' + esc(new Date(l.ultimo_toque.replace(' ', 'T')).toLocaleDateString('pt-BR')) : ''}</div><div class="tit">${esc(l.nome)}</div><div class="det">${esc(l.url)}<br>${pg ? 'abre a página “' + esc(l.pagina.titulo) + '”, com ' + plural(l.pagina.botoes.length, 'botão', 'botões') : 'leva para ' + esc(l.destino) + (nRegras ? ' · ' + plural(nRegras, 'regra', 'regras') : '')}</div></div><div class="mini-acoes" style="grid-column:2"><button class="btn" type="button" data-acao="link-usar" data-i="${i}">Gravar</button>${pg ? `<button class="btn" type="button" data-acao="pagina-editar" data-i="${i}">Editar página</button><a class="btn" href="${esc(l.url)}?ver=1" target="_blank" rel="noopener">Ver</a>${l.pagina.captar || l.contatos ? `<button class="btn" type="button" data-acao="link-contatos" data-i="${i}">Contatos</button>` : ''}` : `<button class="btn" type="button" data-acao="link-editar" data-i="${i}">Trocar destino</button><button class="btn" type="button" data-acao="link-regras" data-i="${i}">Regras</button>`}<button class="btn" type="button" data-acao="link-stats" data-i="${i}">Leituras</button><button class="btn" type="button" data-acao="link-qr" data-i="${i}">QR Code</button><button class="btn" type="button" data-acao="link-copiar" data-i="${i}">Copiar</button><button class="btn" type="button" data-acao="link-pausar" data-i="${i}">${l.ativo ? 'Pausar' : 'Reativar'}</button>${gere ? `<button class="btn perigo" type="button" data-acao="link-apagar" data-i="${i}">Apagar</button>` : ''}</div></div>`; }).join('');
+  const maxRes = res ? Math.max(1, ...res.dias.map(d => d.n)) : 1;
+  const resumoHtml = res && res.total ? `<div class="painel-res"><p><b>${plural(res.total, 'leitura', 'leituras')}</b> nos últimos 30 dias${res.contatos ? ' · ' + plural(res.contatos, 'contato recebido', 'contatos recebidos') : ''}</p><div class="barras" role="img" aria-label="Leituras por dia de todos os links nos últimos 30 dias, máximo de ${maxRes} em um dia">${res.dias.map(d => `<i style="height:${Math.round(d.n / maxRes * 100)}%" title="${d.dia.split('-').reverse().slice(0, 2).join('/')}: ${d.n}"></i>`).join('')}</div><p class="det" style="margin-top:6px">Android ${res.aparelhos.android} · iPhone ${res.aparelhos.ios} · outros ${res.aparelhos.outros} · por QR Code ${res.origem.qr}${res.mais_lidos.length ? '<br>Mais lido: ' + esc(res.mais_lidos[0].nome) + ' (' + res.mais_lidos[0].n + ')' : ''}</p></div>` : '';
   $('#conta-corpo').innerHTML = `<div class="vista">
     <div class="cartao"><div class="cab"><h2>${esc(eu.conta.nome)}</h2><span class="pil ${esc(sit.status)}">${esc(ROTULO_SIT[sit.status] || sit.status)}</span></div>
       <p class="det">${esc(eu.usuario.nome || '')} · ${esc(eu.usuario.email)}</p>${sit.mensagem ? `<p class="resumo" style="margin:8px 0 0">${esc(sit.mensagem)}</p>` : ''}
       <div class="fila" style="margin-top:10px"><button class="btn" type="button" data-acao="conta-senha">Trocar senha</button>${eu.usuario.superadmin ? '<a class="btn" href="/admin">Painel da plataforma</a>' : ''}<button class="btn" type="button" data-acao="conta-sair">Sair</button></div></div>
     <div class="cartao"><div class="cab"><h2>Links dinâmicos</h2><small>${nuvem.links.length} de ${eu.plano.links}</small></div>
-      <p class="dica">A etiqueta guarda o link curto. Você troca o destino aqui, sem regravar, e acompanha as leituras.</p>
-      ${temLinks ? `<form id="form-link" novalidate style="display:flex;flex-direction:column;gap:10px;margin:10px 0"><div class="campo"><label for="f-link-nome">Nome do link</label><input id="f-link-nome" name="nome" type="text" autocomplete="off" placeholder="Cardápio da loja"></div><div class="campo"><label for="f-link-destino">Leva para</label><input id="f-link-destino" name="destino" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://seusite.com.br/cardapio"></div><button class="btn pri largo" type="submit">Criar link dinâmico</button></form>` : `<p class="vazio">${esc(rec.links)} não faz parte do plano ${esc(eu.plano.nome)}.</p>`}
+      <p class="dica">A etiqueta guarda o link curto. Você troca o destino ou a página aqui, sem regravar, e acompanha as leituras.</p>${resumoHtml}
+      ${temLinks ? `<button class="btn pri largo" type="button" data-acao="pagina-nova" style="margin-top:10px">${ic('cartao')}Criar cartão digital ou página</button><form id="form-link" novalidate style="display:flex;flex-direction:column;gap:10px;margin:10px 0"><div class="campo"><label for="f-link-nome">Nome do link</label><input id="f-link-nome" name="nome" type="text" autocomplete="off" placeholder="Cardápio da loja"></div><div class="campo"><label for="f-link-destino">Leva para</label><input id="f-link-destino" name="destino" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://seusite.com.br/cardapio"></div><button class="btn largo" type="submit">Criar link dinâmico</button></form>` : `<p class="vazio">${esc(rec.links)} não faz parte do plano ${esc(eu.plano.nome)}.</p>`}
       ${linksHtml || (temLinks ? '<p class="vazio">Nenhum link criado ainda.</p>' : '')}</div>
     <div class="cartao"><div class="cab"><h2>Plano e assinatura</h2><small>${esc(a.atual.nome)}</small></div>
       <p class="dica">${sit.status === 'teste' ? 'Durante o teste, tudo do plano ' + esc(a.atual.nome) + ' está liberado.' : a.assinatura.proximo_pagamento ? 'Próxima cobrança em ' + esc(a.assinatura.proximo_pagamento.split('-').reverse().join('/')) + '.' : ''}${a.mercado_pago ? ' O pagamento é mensal, pelo Mercado Pago.' : ' Ao escolher um plano, nossa equipe entra em contato para ativar.'}</p>
@@ -1364,18 +1379,105 @@ function folhaSenha(msg) {
 function folhaLinkEditar(l) {
   abrirFolha(topoFolha('Trocar destino') + `<p class="det">${esc(l.url)}</p><form id="form-link-editar" data-id="${l.id}" novalidate style="display:flex;flex-direction:column;gap:12px"><div class="campo"><label for="f-le-nome">Nome do link</label><input id="f-le-nome" name="nome" type="text" autocomplete="off" value="${esc(l.nome)}"></div><div class="campo"><label for="f-le-destino">Leva para</label><input id="f-le-destino" name="destino" type="text" inputmode="url" autocapitalize="off" autocomplete="off" value="${esc(l.destino)}"><span class="dica">Vale na hora para todas as etiquetas que já têm este link.</span></div><p class="erro" id="form-erro" role="alert" hidden></p><button class="btn pri largo" type="submit">Salvar</button></form>`);
 }
+let statsAbertas = null;
 async function folhaLinkStats(l) {
   try {
-    const e = await apiN(`/api/links/${l.id}/estatisticas`), max = Math.max(1, ...e.dias.map(d => d.n)), dm = d => d.split('-').reverse().slice(0, 2).join('/');
-    abrirFolha(topoFolha('Leituras') + `<p><b>${esc(l.nome)}</b> · ${plural(e.total, 'leitura', 'leituras')} no total</p>
+    const e = await apiN(`/api/links/${l.id}/estatisticas`), max = Math.max(1, ...e.dias.map(d => d.n)), dm = d => d.split('-').reverse().slice(0, 2).join('/'), maxH = Math.max(1, ...e.horas), pico = e.horas.indexOf(Math.max(...e.horas));
+    const soma = e.dias.reduce((t, d) => t + d.n, 0), maxB = Math.max(1, ...e.botoes.map(b => b.n));
+    statsAbertas = { l, e };
+    abrirFolha(topoFolha('Leituras') + `<p><b>${esc(l.nome)}</b> · ${plural(e.total, 'leitura', 'leituras')} no total · ${soma} nos últimos 30 dias</p>
       <div class="barras" role="img" aria-label="Leituras por dia nos últimos 30 dias, máximo de ${max} em um dia">${e.dias.map(d => `<i style="height:${Math.round(d.n / max * 100)}%" title="${dm(d.dia)}: ${d.n}"></i>`).join('')}</div>
       <div class="barras-leg"><span>${dm(e.dias[0].dia)}</span><span>pico de ${max} por dia</span><span>${dm(e.dias[29].dia)}</span></div>
-      <h3 style="margin-top:8px">Por etiqueta</h3>${e.etiquetas.length ? e.etiquetas.map(t => `<div class="reg"><span class="selo">${ic('ler')}</span><div><div class="tit">${esc(serieDeUid(t.uid))}</div><div class="det">${plural(t.n, 'leitura', 'leituras')}</div></div><div class="acoes"></div></div>`).join('') : '<p class="vazio">Para contar por etiqueta, grave o link em série com a opção de contar por etiqueta.</p>'}`);
+      ${soma ? `<h3 style="margin-top:8px">De onde vêm</h3><p class="det">Android ${e.aparelhos.android} · iPhone ${e.aparelhos.ios} · outros ${e.aparelhos.outros}<br>Pela etiqueta ${e.origem.nfc} · pelo QR Code ${e.origem.qr}</p>
+      <h3 style="margin-top:8px">Horário</h3><div class="barras" role="img" aria-label="Leituras por hora do dia nos últimos 30 dias, com mais leituras às ${pico} horas">${e.horas.map((n, h) => `<i style="height:${Math.round(n / maxH * 100)}%" title="${h}h: ${n}"></i>`).join('')}</div><div class="barras-leg"><span>0h</span><span>mais leituras às ${pico}h</span><span>23h</span></div>` : ''}
+      ${e.botoes.length ? `<h3 style="margin-top:8px">Cliques nos botões</h3>` + e.botoes.map(b => `<div class="pg-clique"><span>${esc(b.rotulo)}</span><b>${b.n}</b><i style="width:${Math.round(b.n / maxB * 100)}%"></i></div>`).join('') : ''}
+      <h3 style="margin-top:8px">Por etiqueta</h3>${e.etiquetas.length ? e.etiquetas.map(t => `<div class="reg"><span class="selo">${ic('ler')}</span><div><div class="tit">${esc(serieDeUid(t.uid))}</div><div class="det">${plural(t.n, 'leitura', 'leituras')}</div></div><div class="acoes"></div></div>`).join('') : '<p class="vazio">Para contar por etiqueta, grave o link em série com a opção de contar por etiqueta.</p>'}
+      <button class="btn largo" type="button" data-acao="stats-csv" style="margin-top:10px">${ic('planilha')}Baixar leituras por dia</button>`);
+  } catch (e) { avisar(e.message); }
+}
+const MODELOS_PAGINA = [
+  { k: 'cartao', nome: 'Cartão de visita', det: 'Seu nome, WhatsApp, e-mail e o botão Salvar contato.', p: c => ({ titulo: nuvem.eu.usuario.nome || '', subtitulo: c, salvar_contato: true, botoes: [{ tipo: 'whatsapp' }, { tipo: 'email' }, { tipo: 'instagram' }] }) },
+  { k: 'avaliacao', nome: 'Avalie no Google', det: 'Plaquinha de balcão que leva o cliente direto para a avaliação.', p: c => ({ titulo: c, subtitulo: 'Sua opinião ajuda muito', botoes: [{ tipo: 'avaliacao' }, { tipo: 'instagram', rotulo: 'Siga no Instagram' }] }) },
+  { k: 'loja', nome: 'Links da loja', det: 'Pedido pelo WhatsApp, cardápio, Instagram e como chegar.', p: c => ({ titulo: c, botoes: [{ tipo: 'whatsapp', rotulo: 'Pedir pelo WhatsApp' }, { tipo: 'link', rotulo: 'Cardápio' }, { tipo: 'instagram' }, { tipo: 'mapa' }] }) },
+  { k: 'pix', nome: 'Pagamento por Pix', det: 'O cliente aproxima o celular e copia a chave.', p: c => ({ titulo: c, subtitulo: 'Pague com Pix', botoes: [{ tipo: 'pix' }, { tipo: 'whatsapp', rotulo: 'Enviar comprovante' }] }) },
+  { k: 'branco', nome: 'Começar do zero', det: 'Você escolhe os botões.', p: c => ({ titulo: c, botoes: [] }) }
+];
+const TIPOS_BOTAO = { whatsapp: ['WhatsApp', '75 99999-0000'], telefone: ['Ligar', '75 99999-0000'], email: ['E-mail', 'voce@sualoja.com.br'], instagram: ['Instagram', '@sualoja'], tiktok: ['TikTok', '@sualoja'], link: ['Site ou link', 'https://sualoja.com.br'], mapa: ['Como chegar', 'Rua, número, cidade'], avaliacao: ['Avaliar no Google', 'Link de avaliação do Google'], pix: ['Chave Pix', 'Chave ou código copia e cola'] };
+let rascunho = null;   // página em edição: { id, nome, pagina, foto (undefined = não mexer, null = tirar, texto = nova), fotoVer }
+function folhaModelosPagina() {
+  abrirFolha(topoFolha('Nova página') + `<p class="dica">A etiqueta abre uma página sua, hospedada aqui. Dá para mudar tudo depois, sem regravar.</p><div class="lista-modelos">` + MODELOS_PAGINA.map(m => `<button class="tipo-btn" type="button" data-acao="pagina-modelo" data-k="${m.k}">${ic('cartao')}<span>${esc(m.nome)}<small>${esc(m.det)}</small></span></button>`).join('') + '</div>');
+}
+function lerPagina() {
+  const f = $('#form-pagina');
+  if (!f || !rascunho) return;
+  const e = f.elements;
+  rascunho.nome = e.nome.value;
+  Object.assign(rascunho.pagina, { titulo: e.titulo.value, subtitulo: e.subtitulo.value, sobre: e.sobre.value, cor: e.cor.value, salvar_contato: e.salvar_contato.checked, captar: e.captar.checked, captar_titulo: e.captar_titulo.value });
+  rascunho.pagina.botoes = [...f.querySelectorAll('.pg-botao')].map(d => ({ id: d.dataset.id || undefined, tipo: d.querySelector('select').value, rotulo: d.querySelector('.pg-rotulo').value, valor: d.querySelector('.pg-valor').value }));
+}
+function folhaPagina() {
+  const r = rascunho, p = r.pagina, temCont = nuvem.eu.plano.recursos.includes('contatos'), foto = r.foto === undefined ? r.fotoVer : r.foto;
+  abrirFolha(topoFolha(r.id ? 'Editar página' : 'Nova página') + `<form id="form-pagina" novalidate style="display:flex;flex-direction:column;gap:12px">
+    <div class="campo"><label for="f-pg-nome">Nome para você achar depois</label><input id="f-pg-nome" name="nome" type="text" autocomplete="off" value="${esc(r.nome || '')}" placeholder="Cartão da Ana"></div>
+    <div class="campo"><label for="f-pg-titulo">Título da página</label><input id="f-pg-titulo" name="titulo" type="text" autocomplete="off" maxlength="60" value="${esc(p.titulo || '')}" placeholder="Seu nome ou o nome do negócio"></div>
+    <div class="campo"><label for="f-pg-sub">Linha de baixo (opcional)</label><input id="f-pg-sub" name="subtitulo" type="text" autocomplete="off" maxlength="80" value="${esc(p.subtitulo || '')}" placeholder="Cargo, empresa ou uma frase curta"></div>
+    <div class="campo"><label for="f-pg-sobre">Texto (opcional)</label><textarea id="f-pg-sobre" name="sobre" rows="2" maxlength="400">${esc(p.sobre || '')}</textarea></div>
+    <div class="fila" style="align-items:center">${foto ? `<img class="pg-foto" src="${esc(foto)}" alt="Foto atual">` : ''}<label class="btn" for="arq-foto">${ic('arquivo')}${foto ? 'Trocar foto' : 'Foto ou logo'}</label><input id="arq-foto" type="file" accept="image/*" hidden>${foto ? '<button class="btn" type="button" data-acao="pagina-sem-foto">Tirar foto</button>' : ''}<label class="pg-cor" for="f-pg-cor">Cor<input id="f-pg-cor" name="cor" type="color" value="${esc(p.cor || '#0B7A55')}"></label></div>
+    <h3>Botões</h3>
+    ${(p.botoes || []).map((b, i) => `<div class="pg-botao" data-id="${esc(b.id || '')}"><div class="fila"><select aria-label="Tipo do botão ${i + 1}">${Object.entries(TIPOS_BOTAO).map(([k, t]) => `<option value="${k}"${k === b.tipo ? ' selected' : ''}>${esc(t[0])}</option>`).join('')}</select><button class="ico-btn" type="button" data-acao="pagina-botao-sobe" data-i="${i}" aria-label="Subir botão ${i + 1}"${i ? '' : ' disabled'}>${ic('cima')}</button><button class="ico-btn" type="button" data-acao="pagina-botao-tira" data-i="${i}" aria-label="Remover botão ${i + 1}">${ic('lixo')}</button></div><input class="pg-valor" type="text" autocapitalize="off" autocomplete="off" aria-label="Conteúdo do botão ${i + 1}" value="${esc(b.valor || '')}" placeholder="${esc(TIPOS_BOTAO[b.tipo][1])}"><input class="pg-rotulo" type="text" autocomplete="off" maxlength="40" aria-label="Texto do botão ${i + 1}" value="${esc(b.rotulo || '')}" placeholder="Texto do botão (opcional)"></div>`).join('') || '<p class="vazio">Nenhum botão ainda.</p>'}
+    ${(p.botoes || []).length < 12 ? `<button class="btn largo" type="button" data-acao="pagina-botao-mais">${ic('mais')}Adicionar botão</button>` : ''}
+    <label class="opcao" for="f-pg-vcard"><input type="checkbox" id="f-pg-vcard" name="salvar_contato"${p.salvar_contato ? ' checked' : ''}><span>Mostrar o botão Salvar contato, que põe seus dados na agenda de quem leu.</span></label>
+    <label class="opcao" for="f-pg-captar"><input type="checkbox" id="f-pg-captar" name="captar"${p.captar ? ' checked' : ''}${temCont ? '' : ' disabled'}><span>Pedir o contato do visitante (nome e WhatsApp).${temCont ? '' : ' ' + esc(nuvem.eu.recursos.contatos || 'Captação de contatos') + ' não faz parte do plano ' + esc(nuvem.eu.plano.nome) + '.'}</span></label>
+    <div class="campo"><label for="f-pg-captar-tit">Título do formulário</label><input id="f-pg-captar-tit" name="captar_titulo" type="text" autocomplete="off" maxlength="60" value="${esc(p.captar_titulo || 'Deixe seu contato')}"></div>
+    <p class="erro" id="form-erro" role="alert" hidden></p><button class="btn pri largo" type="submit">${r.id ? 'Salvar página' : 'Criar página'}</button></form>`);
+}
+function reduzirFoto(arq) {
+  const img = new Image(), url = URL.createObjectURL(arq);
+  img.onload = () => {
+    const L = 320, c = document.createElement('canvas'), m = Math.min(img.width, img.height);
+    c.width = c.height = L;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, L, L);
+    x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, L, L);
+    URL.revokeObjectURL(url); lerPagina(); rascunho.foto = c.toDataURL('image/jpeg', 0.82); folhaPagina();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); avisar('Não consegui abrir esta imagem.'); };
+  img.src = url;
+}
+function folhaRegras(l) {
+  const r = l.regras || {}, fo = r.fora || {}, dias = [['seg', 'Seg'], ['ter', 'Ter'], ['qua', 'Qua'], ['qui', 'Qui'], ['sex', 'Sex'], ['sab', 'Sáb'], ['dom', 'Dom']], marcados = fo.dias || ['seg', 'ter', 'qua', 'qui', 'sex'];
+  const url = (id, nome, rot, val, dica) => `<div class="campo"><label for="${id}">${rot}</label><input id="${id}" name="${nome}" type="text" inputmode="url" autocapitalize="off" autocomplete="off" value="${esc(val || '')}" placeholder="Deixe vazio para não usar">${dica ? `<span class="dica">${dica}</span>` : ''}</div>`;
+  abrirFolha(topoFolha('Regras do link') + `<p class="det">${esc(l.nome)} · sem regra, leva para ${esc(l.destino)}</p><form id="form-regras" data-id="${l.id}" novalidate style="display:flex;flex-direction:column;gap:12px">
+    <h3>Por aparelho</h3>${url('f-rg-ios', 'ios', 'No iPhone, leva para', r.ios, 'Bom para mandar cada um para a sua loja de aplicativos.')}${url('f-rg-android', 'android', 'No Android, leva para', r.android)}
+    <h3>Por horário</h3>${url('f-rg-fora', 'fora', 'Fora do horário, leva para', fo.destino, 'Exemplo: página de recados quando a loja está fechada.')}
+    <div class="fila"><div class="campo" style="flex:1"><label for="f-rg-de">Abre às</label><input id="f-rg-de" name="de" type="time" value="${esc(fo.de || '08:00')}"></div><div class="campo" style="flex:1"><label for="f-rg-ate">Fecha às</label><input id="f-rg-ate" name="ate" type="time" value="${esc(fo.ate || '18:00')}"></div></div>
+    <fieldset class="pg-dias"><legend>Dias de funcionamento</legend>${dias.map(([k, n]) => `<label><input type="checkbox" name="dia" value="${k}"${marcados.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</fieldset>
+    <h3>Validade</h3><div class="campo"><label for="f-rg-val">Vale até o dia</label><input id="f-rg-val" name="valido_ate" type="date" value="${esc(r.valido_ate || '')}"></div>${url('f-rg-fim', 'destino_fim', 'Depois desse dia, leva para', r.destino_fim, 'Vazio: a etiqueta mostra que o link foi encerrado.')}
+    <p class="erro" id="form-erro" role="alert" hidden></p><button class="btn pri largo" type="submit">Salvar regras</button></form>`);
+}
+function folhaQrLink(l) {
+  if (typeof qrcode !== 'function') { avisar('O gerador de QR Code não carregou.'); return; }
+  const q = qrcode(0, 'M'); q.addData(l.url + '?q=1'); q.make();
+  abrirFolha(topoFolha('QR Code do link') + `<div class="qr">${q.createSvgTag({ scalable: true, margin: 2 })}</div><p class="dica" style="text-align:center">${esc(l.nome)} · mesmo link da etiqueta, para quem não tem NFC. As leituras pelo QR Code são contadas à parte.</p><button class="btn pri largo" type="button" data-acao="link-qr-baixar" data-id="${l.id}">${ic('baixar')}Baixar imagem</button>`);
+}
+function baixarQrLink(l) {
+  const q = qrcode(0, 'M'); q.addData(l.url + '?q=1'); q.make();
+  const n = q.getModuleCount(), m = 4, t = Math.floor(1200 / (n + m * 2)), c = document.createElement('canvas');
+  c.width = c.height = t * (n + m * 2);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + m) * t, (i + m) * t, t, t);
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'qrcode-' + l.codigo + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+}
+let contatosAbertos = null;
+async function folhaContatos(l) {
+  try {
+    const cs = await apiN(`/api/links/${l.id}/contatos`), gere = ['dono', 'admin'].includes(nuvem.eu.usuario.papel);
+    contatosAbertos = { l, cs };
+    abrirFolha(topoFolha('Contatos recebidos') + `<p><b>${esc(l.nome)}</b> · ${plural(cs.length, 'contato', 'contatos')}</p>${cs.length ? `<button class="btn largo" type="button" data-acao="contatos-csv">${ic('planilha')}Baixar planilha</button>` : ''}` + (cs.map(c => `<div class="reg"><span class="selo">${ic('user')}</span><div><div class="tit">${esc(c.nome)}</div><div class="det">${esc(c.telefone)} · ${esc(new Date(c.em.replace(' ', 'T')).toLocaleString('pt-BR'))}${c.mensagem ? '<br>' + esc(c.mensagem) : ''}</div></div><div class="acoes"><a class="ico-btn" href="https://wa.me/${esc(c.telefone.replace(/\D/g, '').replace(/^(\d{10,11})$/, '55$1'))}" target="_blank" rel="noopener" aria-label="Chamar ${esc(c.nome)} no WhatsApp">${ic('chat')}</a>${gere ? `<button class="ico-btn" type="button" data-acao="contato-apagar" data-id="${c.id}" aria-label="Apagar contato de ${esc(c.nome)}">${ic('lixo')}</button>` : ''}</div></div>`).join('') || '<p class="vazio">Ninguém deixou contato ainda. O formulário aparece no fim da página.</p>'));
   } catch (e) { avisar(e.message); }
 }
 function folhaEscolherLink() {
   if (!nuvem.links.length) { fecharFolha(); location.hash = 'conta'; avisar('Crie o primeiro link dinâmico em Conta.'); return; }
-  abrirFolha(topoFolha('Link dinâmico') + `<label class="opcao" for="chk-por-etiqueta"><input type="checkbox" id="chk-por-etiqueta"><span>Contar as leituras de cada etiqueta. Vale em Gravar em série e Gravar com planilha.</span></label><div class="lista-modelos">` + nuvem.links.map((l, i) => `<button class="tipo-btn" type="button" data-acao="link-escolhido" data-i="${i}">${ic('link')}<span>${esc(l.nome)}<small>${esc(l.destino)}</small></span></button>`).join('') + '</div>');
+  abrirFolha(topoFolha('Link dinâmico') + `<label class="opcao" for="chk-por-etiqueta"><input type="checkbox" id="chk-por-etiqueta"><span>Contar as leituras de cada etiqueta. Vale em Gravar em série e Gravar com planilha.</span></label><div class="lista-modelos">` + nuvem.links.map((l, i) => `<button class="tipo-btn" type="button" data-acao="link-escolhido" data-i="${i}">${ic('link')}<span>${esc(l.nome)}<small>${esc(l.tipo === 'pagina' ? 'Página: ' + l.pagina.titulo : l.destino)}</small></span></button>`).join('') + '</div>');
 }
 const porLinkNaLista = (l, porEtiqueta) => { lista.push({ uid: novoId(), kind: 'link', f: { url: l.url + (porEtiqueta ? '?u={uid}' : '') } }); salvarLista(); desenharLista(); };
 function folhaUsuario() {
@@ -1387,6 +1489,18 @@ async function enviarConta(form) {
     if (form.id === 'form-senha') { await apiN('/api/auth/senha', { method: 'POST', json: { atual: v('atual'), nova: v('nova') } }); nuvem.eu.usuario.trocar_senha = false; fecharFolha(); avisar('Senha alterada.'); }
     else if (form.id === 'form-link') { await apiN('/api/links', { method: 'POST', json: { nome: v('nome'), destino: v('destino') } }); avisar('Link criado.'); }
     else if (form.id === 'form-link-editar') { await apiN('/api/links/' + form.dataset.id, { method: 'PATCH', json: { nome: v('nome'), destino: v('destino') } }); fecharFolha(); avisar('Destino atualizado.'); }
+    else if (form.id === 'form-pagina') {
+      lerPagina();
+      const r = rascunho, corpo = { nome: r.nome, pagina: r.pagina };
+      if (r.foto !== undefined) corpo.foto = r.foto;
+      if (r.id) await apiN('/api/links/' + r.id, { method: 'PATCH', json: corpo }); else await apiN('/api/links', { method: 'POST', json: Object.assign(corpo, { tipo: 'pagina' }) });
+      rascunho = null; fecharFolha(); avisar(r.id ? 'Página atualizada.' : 'Página criada. Toque em Gravar para pôr na etiqueta.');
+    }
+    else if (form.id === 'form-regras') {
+      const regras = { ios: v('ios'), android: v('android'), valido_ate: v('valido_ate'), destino_fim: v('destino_fim') };
+      if (v('fora').trim()) regras.fora = { destino: v('fora'), de: v('de'), ate: v('ate'), dias: [...form.querySelectorAll('[name=dia]:checked')].map(c => c.value) };
+      await apiN('/api/links/' + form.dataset.id, { method: 'PATCH', json: { regras } }); fecharFolha(); avisar('Regras salvas.');
+    }
     else if (form.id === 'form-usuario') { await apiN('/api/usuarios', { method: 'POST', json: { nome: v('nome'), email: v('email'), papel: v('papel'), senha: v('senha') } }); fecharFolha(); avisar('Usuário criado.'); }
     nuvem.eu = await apiN('/api/eu'); await desenharConta(); desenharLista();
   } catch (e) { erro(e.message); }
@@ -1447,6 +1561,20 @@ const ACOES = {
   'link-pausar': acaoConta(async el => { const l = nuvem.links[+el.dataset.i]; await apiN('/api/links/' + l.id, { method: 'PATCH', json: { ativo: !l.ativo } }); }),
   'link-apagar': el => { const l = nuvem.links[+el.dataset.i]; abrirFolha(topoFolha('Apagar link') + `<p>As etiquetas gravadas com <b>${esc(l.nome)}</b> param de funcionar e as leituras registradas são apagadas. Não dá para desfazer.</p><button class="btn perigo largo" type="button" data-acao="confirmar-apagar-link" data-id="${l.id}">Apagar link</button><button class="btn largo" type="button" data-acao="fechar-folha">Manter</button>`); },
   'confirmar-apagar-link': acaoConta(async el => { fecharFolha(); await apiN('/api/links/' + el.dataset.id, { method: 'DELETE' }); avisar('Link apagado.'); }),
+  'pagina-nova': folhaModelosPagina,
+  'pagina-modelo': el => { const m = MODELOS_PAGINA.find(x => x.k === el.dataset.k), p = m.p(nuvem.eu.conta.nome || ''); rascunho = { nome: m.k === 'branco' ? '' : m.nome, pagina: Object.assign({ cor: '#0B7A55', botoes: [] }, p) }; folhaPagina(); },
+  'pagina-editar': el => { const l = nuvem.links[+el.dataset.i]; rascunho = { id: l.id, nome: l.nome, pagina: JSON.parse(JSON.stringify(l.pagina)), fotoVer: l.foto_url }; folhaPagina(); },
+  'pagina-botao-mais': () => { lerPagina(); rascunho.pagina.botoes.push({ tipo: 'whatsapp' }); folhaPagina(); const u = [...document.querySelectorAll('.pg-botao select')].pop(); if (u) u.focus(); },
+  'pagina-botao-tira': el => { lerPagina(); rascunho.pagina.botoes.splice(+el.dataset.i, 1); folhaPagina(); },
+  'pagina-botao-sobe': el => { lerPagina(); const b = rascunho.pagina.botoes, i = +el.dataset.i; b.splice(i - 1, 0, b.splice(i, 1)[0]); folhaPagina(); },
+  'pagina-sem-foto': () => { lerPagina(); rascunho.foto = null; rascunho.fotoVer = null; folhaPagina(); },
+  'link-regras': el => folhaRegras(nuvem.links[+el.dataset.i]),
+  'link-qr': el => folhaQrLink(nuvem.links[+el.dataset.i]),
+  'link-qr-baixar': el => baixarQrLink(nuvem.links.find(l => l.id === +el.dataset.id)),
+  'link-contatos': el => folhaContatos(nuvem.links[+el.dataset.i]),
+  'contatos-csv': () => entregarArquivo('contatos-' + contatosAbertos.l.codigo + '.csv', paraCsv(['Nome', 'Telefone', 'Mensagem', 'Quando'], contatosAbertos.cs.map(c => [c.nome, c.telefone, c.mensagem || '', c.em])), 'text/csv;charset=utf-8'),
+  'contato-apagar': async el => { try { await apiN(`/api/links/${contatosAbertos.l.id}/contatos/${el.dataset.id}`, { method: 'DELETE' }); await folhaContatos(contatosAbertos.l); avisar('Contato apagado.'); nuvem.links = await apiN('/api/links'); } catch (e) { avisar(e.message); } },
+  'stats-csv': () => entregarArquivo('leituras-' + statsAbertas.l.codigo + '.csv', paraCsv(['Dia', 'Leituras'], statsAbertas.e.dias.map(d => [d.dia, d.n])), 'text/csv;charset=utf-8'),
   'escolher-link': folhaEscolherLink,
   'link-escolhido': el => { porLinkNaLista(nuvem.links[+el.dataset.i], $('#chk-por-etiqueta').checked); fecharFolha(); },
   'usuario-novo': folhaUsuario,
@@ -1479,7 +1607,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('submit', ev => {
   ev.preventDefault();
-  if (['form-senha', 'form-link', 'form-link-editar', 'form-usuario'].includes(ev.target.id)) { enviarConta(ev.target); return; }
+  if (['form-senha', 'form-link', 'form-link-editar', 'form-usuario', 'form-pagina', 'form-regras'].includes(ev.target.id)) { enviarConta(ev.target); return; }
   if (ev.target.id === 'form-reg') enviarForm(ev.target);
   else if (ev.target.id === 'form-perfil') {
     const nome = ev.target.elements.nome.value.trim();
@@ -1493,10 +1621,12 @@ document.addEventListener('change', ev => {
   const alvo = ev.target, arq = alvo.files && alvo.files[0];
   if (!arq) return;
   if (alvo.id === 'arq-perfis') importarPerfis(arq);
+  else if (alvo.id === 'arq-foto') reduzirFoto(arq);
   else if (alvo.id === 'arq-qr') lerQrDaFoto(arq);
   else if (alvo.id === 'arq-csv') arq.text().then(t => { const c = $('#f-csv'); if (c) { c.value = t; analisarPlanilha(t); } });
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'f-csv') analisarPlanilha(ev.target.value); });
+document.addEventListener('change', ev => { const d = ev.target.closest && ev.target.closest('.pg-botao'); if (d && ev.target.tagName === 'SELECT') d.querySelector('.pg-valor').placeholder = TIPOS_BOTAO[ev.target.value][1]; });
 $('#f-usb').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter') return;
   ev.preventDefault();

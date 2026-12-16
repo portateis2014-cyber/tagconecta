@@ -45,6 +45,8 @@ def iniciar():
     b.links.create_index("conta_id")
     b.toques.create_index([("link_id", ASCENDING), ("dia", ASCENDING)], unique=True)
     b.toques_etiqueta.create_index([("link_id", ASCENDING), ("uid", ASCENDING)], unique=True)
+    b.toques.create_index([("conta_id", ASCENDING), ("dia", ASCENDING)])
+    b.contatos.create_index([("link_id", ASCENDING), ("_id", DESCENDING)])
     b.relatorios.create_index([("conta_id", ASCENDING), ("_id", DESCENDING)])
     b.pagamentos.create_index([("conta_id", ASCENDING), ("data", DESCENDING)])
     b.auditoria.create_index([("conta_id", ASCENDING), ("em", DESCENDING)])

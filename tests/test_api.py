@@ -207,3 +207,108 @@ def test_primeiro_acesso_do_administrador(app_limpo, monkeypatch):
     outro = novo(main.app)
     assert conta(outro, email="dono@plataforma.com", empresa="Intruso").json()["redirecionar"] == "/app"
     assert outro.get("/api/admin/resumo").status_code == 403
+
+
+PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+ANDROID = {"User-Agent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36"}
+IPHONE = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1"}
+
+
+def test_cartao_digital_cliques_e_contatos(app_limpo):
+    from app import paginas
+    c = app_limpo
+    conta(c)
+    pagina = {"titulo": "Ana <script>alert(1)</script>", "subtitulo": "Loja da Ana", "sobre": "Doces\nfinos", "cor": "#FFD400",
+              "salvar_contato": True, "captar": True,
+              "botoes": [{"tipo": "whatsapp", "valor": "(75) 99999-0000"}, {"tipo": "instagram", "valor": "@loja.da_ana", "rotulo": "Siga a loja"},
+                         {"tipo": "pix", "valor": 'chave"pix@loja.com'}, {"tipo": "link", "valor": "loja.com/cardapio", "rotulo": "Cardápio"},
+                         {"tipo": "mapa", "valor": "Av. Getúlio Vargas, 100, Feira de Santana"}]}
+    r = c.post("/api/links", headers=H, json={"nome": "Cartão da Ana", "tipo": "pagina", "pagina": pagina, "foto": PNG})
+    assert r.status_code == 200, r.text
+    l = r.json()
+    assert l["tipo"] == "pagina" and l["foto_url"] and [b["valor"] for b in l["pagina"]["botoes"]][:2] == ["5575999990000", "loja.da_ana"]
+    assert l["pagina"]["botoes"][3]["valor"] == "https://loja.com/cardapio"
+    cod, ids = l["codigo"], [b["id"] for b in l["pagina"]["botoes"]]
+    v = novo(main.app)                                   # visitante, sem login
+    h = v.get(f"/t/{cod}", headers=ANDROID)
+    assert h.status_code == 200 and "<script>alert(1)" not in h.text and "Ana &lt;script&gt;" in h.text
+    assert 'href="https://wa.me/5575999990000"' in h.text and "Siga a loja" in h.text and 'data-pix="chave&quot;pix@loja.com"' in h.text
+    assert "Salvar contato" in h.text and 'id="f"' in h.text and "Loja da Ana" in h.text
+    assert v.get(f"/t/{cod}", headers={"User-Agent": "WhatsApp/2.23 A"}).status_code == 200      # prévia do WhatsApp não conta
+    assert v.get(f"/t/{cod}?q=1", headers=IPHONE).status_code == 200
+    assert v.get(f"/t/{cod}/foto").content[:4] == b"\x89PNG"
+    vcf = v.get(f"/t/{cod}/contato.vcf")
+    assert vcf.status_code == 200 and "TEL;TYPE=CELL:+5575999990000" in vcf.text and "FN:Ana <script>alert(1)</script>" in vcf.text
+    assert v.post(f"/t/{cod}/b/{ids[0]}", headers=ANDROID).status_code == 204
+    assert v.post(f"/t/{cod}/b/{ids[0]}", headers=ANDROID).status_code == 204
+    assert v.post(f"/t/{cod}/b/vcard", headers=ANDROID).status_code == 204
+    assert v.post(f"/t/{cod}/b/naoexiste", headers=ANDROID).status_code == 204
+    assert v.post(f"/t/{cod}/contato", json={"nome": "Bia", "telefone": "75 98888-1111", "mensagem": "Quero um bolo"}).status_code == 200
+    assert v.post(f"/t/{cod}/contato", json={"nome": "Robô", "telefone": "75 98888-2222", "site": "http://spam"}).status_code == 200
+    assert v.post(f"/t/{cod}/contato", json={"nome": "B", "telefone": "12"}).status_code == 400
+    e = c.get(f"/api/links/{l['id']}/estatisticas").json()
+    assert e["total"] == 2 and e["aparelhos"] == {"android": 1, "ios": 1, "outros": 0} and e["origem"] == {"nfc": 1, "qr": 1}
+    assert sum(e["horas"]) == 2 and e["contatos"] == 1
+    assert [(b["rotulo"], b["n"]) for b in e["botoes"]][0] == ("WhatsApp", 2) and e["botoes"][-1] == {"rotulo": "Salvar contato", "n": 1}
+    ct = c.get(f"/api/links/{l['id']}/contatos").json()
+    assert len(ct) == 1 and ct[0]["nome"] == "Bia" and ct[0]["mensagem"] == "Quero um bolo"
+    res = c.get("/api/links/resumo").json()
+    assert res["total"] == 2 and res["contatos"] == 1 and res["mais_lidos"][0]["nome"] == "Cartão da Ana" and len(res["dias"]) == 30
+    # editar: os botões mantêm o id (e a contagem); tirar a foto e o formulário
+    pagina2 = dict(l["pagina"], captar=False, botoes=l["pagina"]["botoes"][:1])
+    r = c.patch(f"/api/links/{l['id']}", headers=H, json={"pagina": pagina2, "foto": None})
+    assert r.status_code == 200 and r.json()["foto_url"] is None and r.json()["pagina"]["botoes"][0]["id"] == ids[0]
+    assert v.get(f"/t/{cod}/foto").status_code == 404 and 'id="f"' not in v.get(f"/t/{cod}", headers=ANDROID).text
+    assert v.post(f"/t/{cod}/contato", json={"nome": "Caio", "telefone": "75 97777-0000"}).status_code == 404
+    assert c.delete(f"/api/links/{l['id']}/contatos/{ct[0]['id']}", headers=H).status_code == 200
+    assert c.get(f"/api/links/{l['id']}/contatos").json() == []
+    # entradas ruins
+    for ruim in ({"titulo": "A"}, {"titulo": "Loja", "botoes": [{"tipo": "whatsapp", "valor": "123"}]},
+                 {"titulo": "Loja", "botoes": [{"tipo": "link", "valor": "javascript:alert(1)"}]},
+                 {"titulo": "Loja", "botoes": [{"tipo": "outro", "valor": "x"}]}, {"titulo": "Loja", "botoes": [{"tipo": "pix", "valor": "k@k.com"}] * 13}):
+        assert c.post("/api/links", headers=H, json={"nome": "Ruim", "tipo": "pagina", "pagina": ruim}).status_code == 400, ruim
+    assert c.post("/api/links", headers=H, json={"nome": "Foto", "tipo": "pagina", "pagina": {"titulo": "Loja"}, "foto": "data:text/html;base64,PGI+"}).status_code == 400
+    assert paginas.url_botao({"tipo": "link", "valor": "https://x.com"}) == "https://x.com"
+    # plano Essencial: tem página, não tem formulário de contatos nem regras
+    db.banco().contas.update_many({}, {"$set": {"status": planos.ATIVA, "plano": "essencial"}})
+    planos.PLANOS["essencial"]["recursos"] = ["links", "paginas"]
+    assert c.post("/api/links", headers=H, json={"nome": "Simples", "tipo": "pagina", "pagina": {"titulo": "Loja"}}).status_code == 200
+    assert c.post("/api/links", headers=H, json={"nome": "Capta", "tipo": "pagina", "pagina": {"titulo": "Loja", "captar": True}}).status_code == 403
+    assert c.post("/api/links", headers=H, json={"nome": "Regra", "destino": "https://a.com", "regras": {"ios": "https://b.com"}}).status_code == 403
+
+
+def test_regras_do_link(app_limpo):
+    from app import paginas
+    c = app_limpo
+    conta(c)
+    regras = {"ios": "apps.apple.com/app/1", "android": "https://play.google.com/store/apps/details?id=x",
+              "fora": {"de": "08:00", "ate": "18:00", "dias": ["seg", "ter", "qua", "qui", "sex"], "destino": "https://loja.com/fechado"}}
+    r = c.post("/api/links", headers=H, json={"nome": "App", "destino": "https://loja.com", "regras": regras})
+    assert r.status_code == 200, r.text
+    l = r.json()
+    assert l["regras"]["ios"] == "https://apps.apple.com/app/1"
+    doc = db.banco().links.find_one({"_id": l["id"]})
+    seg10, seg20, dom10 = datetime(2026, 12, 14, 10, 0), datetime(2026, 12, 14, 20, 0), datetime(2026, 12, 13, 10, 0)
+    assert paginas.escolher_destino(doc, IPHONE["User-Agent"], seg10) == "https://apps.apple.com/app/1"
+    assert paginas.escolher_destino(doc, ANDROID["User-Agent"], seg10).startswith("https://play.google.com")
+    assert paginas.escolher_destino(doc, "Mozilla/5.0 (Windows NT 10.0)", seg10) == "https://loja.com"
+    assert paginas.escolher_destino(doc, IPHONE["User-Agent"], seg20) == "https://loja.com/fechado"
+    assert paginas.escolher_destino(doc, IPHONE["User-Agent"], dom10) == "https://loja.com/fechado"
+    # validade: até o dia marcado vale; depois vai para o destino de reserva, ou encerra
+    ontem, hoje = (datetime.now() - timedelta(days=1)).date().isoformat(), datetime.now().date().isoformat()
+    v = novo(main.app)
+    r = c.patch(f"/api/links/{l['id']}", headers=H, json={"regras": {"valido_ate": hoje, "ios": "https://b.com"}})
+    assert r.json()["regras"] == {"valido_ate": hoje, "ios": "https://b.com"}
+    assert v.get(f"/t/{l['codigo']}", headers=IPHONE, follow_redirects=False).headers["location"] == "https://b.com"
+    c.patch(f"/api/links/{l['id']}", headers=H, json={"regras": {"valido_ate": ontem, "destino_fim": "https://loja.com/acabou"}})
+    assert v.get(f"/t/{l['codigo']}", headers=IPHONE, follow_redirects=False).headers["location"] == "https://loja.com/acabou"
+    c.patch(f"/api/links/{l['id']}", headers=H, json={"regras": {"valido_ate": ontem}})
+    fim = v.get(f"/t/{l['codigo']}", headers=IPHONE, follow_redirects=False)
+    assert fim.status_code == 410 and "Link encerrado" in fim.text
+    assert c.get(f"/api/links/{l['id']}/estatisticas").json()["total"] == 2          # o toque em link encerrado não conta
+    assert c.patch(f"/api/links/{l['id']}", headers=H, json={"regras": {}}).json()["regras"] == {}
+    assert "regras" not in db.banco().links.find_one({"_id": l["id"]})
+    for ruim in ({"fora": {"de": "18:00", "ate": "08:00", "dias": ["seg"], "destino": "https://x.com"}},
+                 {"fora": {"de": "08:00", "ate": "18:00", "dias": [], "destino": "https://x.com"}},
+                 {"fora": {"de": "8h", "ate": "18:00", "dias": ["seg"], "destino": "https://x.com"}}, {"valido_ate": "amanhã"}, {"ios": "ht tp://x"}):
+        assert c.patch(f"/api/links/{l['id']}", headers=H, json={"regras": ruim}).status_code == 400, ruim

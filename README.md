@@ -75,3 +75,10 @@ A ponte só aceita páginas das origens liberadas. Para o endereço do seu servi
 - Bloqueio e senha de etiqueta pelo leitor USB.
 
 By Portáteis Tecnologias
+
+## Páginas, regras e contatos
+
+- **Cartão digital e páginas** (`app/paginas.py`): um link dinâmico pode abrir uma página hospedada em `/t/{codigo}`, com foto, botões (WhatsApp, telefone, e-mail, Instagram, TikTok, site, mapa, avaliação no Google, Pix), Salvar contato (vCard) e formulário de contato.
+- **Regras do link**: destino por aparelho (iPhone ou Android), fora do horário de funcionamento e validade com destino de reserva.
+- **Estatísticas**: leituras por dia, por hora, por aparelho, pela etiqueta ou pelo QR Code (`?q=1`), e cliques por botão. Prévias de mensagem e robôs não contam; `?ver=1` também não.
+- **Contatos**: ficam em `contatos`, com exportação em CSV. São dados pessoais de terceiros: a conta do cliente responde por eles.
