@@ -23,6 +23,8 @@ SaaS para ler, gravar e gerenciar etiquetas NFC, no estilo do NFC Tools, com gra
 
 ## Rodar no seu computador
 
+No Windows, o jeito mais rápido é abrir o arquivo `testar_local.bat`: ele instala o que falta, pede um e-mail e uma senha para o administrador do teste e abre o navegador. Pelo terminal:
+
 ```
 pip install -r requirements-dev.txt
 set MONGODB_URI=memoria & set COOKIE_INSEGURO=true & set SUPERADMIN_EMAIL=voce@exemplo.com & set SUPERADMIN_SENHA=troque-esta1
