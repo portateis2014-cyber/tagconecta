@@ -473,6 +473,7 @@ def _link_publico(l, base) -> dict:
     if d["tipo"] == "pagina":
         d.update(pagina=l.get("pagina"), contatos=l.get("contatos", 0),
                  edicao_url=f"{base}/e/{l['codigo']}#{l['chave_edicao']}" if l.get("chave_edicao") else None,
+                 editado_pelo_dono_em=l.get("editado_pelo_cliente_em"),
                  foto_url=f"/t/{l['codigo']}/foto?v={len(l['foto']['dados'])}" if l.get("foto") else None)
     return d
 
@@ -651,9 +652,10 @@ def revogar_edicao(link_id: int, request: Request, ctx: Contexto = Depends(conte
     return _link_publico(db.banco().links.find_one({"_id": link_id}), _url_base(request))
 
 
-def _pagina_do_cliente(codigo: str, request: Request) -> dict:
+def _pagina_do_cliente(codigo: str, request: Request, previa=False) -> dict:
     """Página aberta pelo link de edição: confere a chave que veio no cabeçalho."""
-    auth.limitar("edicao:" + auth.ip(request), maximo=240, janela=3600)
+    # a prévia dispara a cada pausa na digitação: tem limite próprio, para não travar o Salvar de quem edita com calma
+    auth.limitar(("edicao-previa:" if previa else "edicao:") + auth.ip(request), maximo=2000 if previa else 120, janela=3600)
     chave = request.headers.get("x-chave", "")
     l = db.banco().links.find_one({"codigo": codigo}) if re.fullmatch(r"[a-z0-9]{4,12}", codigo) else None
     if not l or l.get("tipo") != "pagina" or not l.get("chave_edicao") or not secrets.compare_digest(l["chave_edicao"].encode(), chave.encode("utf-8", "replace")):
@@ -695,7 +697,7 @@ def salvar_pagina_do_cliente(codigo: str, request: Request, dados: dict = Body(.
 
 @app.post("/api/publico/pagina/{codigo}/previa")
 def previa_do_cliente(codigo: str, request: Request, dados: dict = Body(...)):
-    l = _pagina_do_cliente(codigo, request)
+    l = _pagina_do_cliente(codigo, request, previa=True)
     pagina = paginas.limpar_pagina(dados.get("pagina") or {}, tolerante=True)
     pagina["captar"], pagina["captar_titulo"] = l["pagina"].get("captar", False), l["pagina"].get("captar_titulo", "Deixe seu contato")
     return {"html": paginas.html_pagina({"codigo": "previa", "pagina": pagina}, l["_empresa"], previa={"foto": _foto_aceita(dados.get("foto"))})}
@@ -801,10 +803,11 @@ def _link_aberto(codigo: str):
 
 
 @app.get("/t/{codigo}", include_in_schema=False)
-def toque(codigo: str, request: Request, u: str = "", q: str = "", ver: str = ""):
-    """Endereço gravado na etiqueta: conta o toque e abre a página ou manda para o destino da vez."""
+def toque(codigo: str, request: Request, u: str = "", q: str = "", s: str = "", ver: str = ""):
+    """Endereço gravado na etiqueta: conta o toque e abre a página ou manda para o destino da vez.
+    `q` marca quem veio pelo QR Code e `s` quem recebeu o link compartilhado; sem nenhum dos dois, foi a etiqueta."""
     l, conta, aviso = _link_aberto(codigo)
-    return aviso or _abrir(l, conta, request, "qr" if q else "nfc", u, ver)
+    return aviso or _abrir(l, conta, request, "qr" if q else "link" if s else "nfc", u, ver)
 
 
 @app.get("/c/{apelido}", include_in_schema=False)
@@ -1086,6 +1089,25 @@ def admin_salvar_planos(request: Request, dados: dict = Body(...), usuario: dict
     resumo = "; ".join(f"{k}: {a:.2f} -> {n:.2f}" for k, (a, n) in r["mudou_preco"].items()) or "sem mudança de preço"
     auth.auditar(None, "planos", f"Tabela de planos alterada ({resumo})", request, usuario["_id"])
     return admin_planos(usuario)
+
+
+COLECOES_DA_COPIA = ("contas", "usuarios", "links", "toques", "toques_etiqueta", "contatos", "dados", "relatorios",
+                     "pagamentos", "auditoria", "sistema", "contadores")
+
+
+@app.get("/api/admin/copia")
+def admin_copia(request: Request, u: dict = Depends(superadmin)):
+    """Cópia de segurança do banco inteiro em um arquivo .json.gz (sem as sessões abertas). Guarde em lugar seguro: tem dados dos clientes."""
+    import gzip
+    from bson import json_util
+    b = db.banco()
+    existentes = set(b.list_collection_names())
+    dados = {"app": "tagconecta", "feita_em": db.agora(),
+             "colecoes": {nome: list(b[nome].find({})) for nome in COLECOES_DA_COPIA if nome in existentes}}
+    corpo = gzip.compress(json_util.dumps(dados, ensure_ascii=False).encode("utf-8"))
+    auth.auditar(u.get("conta_id"), "admin", "Cópia de segurança do banco baixada", request, u["_id"])
+    nome = "tagconecta-copia-" + datetime.now().strftime("%Y%m%d-%H%M") + ".json.gz"
+    return Response(corpo, media_type="application/gzip", headers={"Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store"})
 
 
 @app.get("/api/admin/auditoria")

@@ -260,13 +260,14 @@ form{{margin-top:22px;text-align:left;border-top:1px solid #E3E9E5;padding-top:1
 label{{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}}input,textarea{{width:100%;font:inherit;padding:12px;border:1.5px solid #C9D3CD;border-radius:12px;background:#fff;color:inherit}}
 textarea{{min-height:84px;resize:vertical}}.nota{{font-size:13px;color:#586A61;margin:10px 0}}.ok{{font-weight:600;margin:12px 0 0}}.hp{{position:absolute;left:-9999px}}
 .pe{{text-align:center;font-size:13px;color:#6C7C74;margin-top:18px}}.pe a{{color:inherit}}
+.comp{{display:block;margin:16px auto 0;padding:10px 18px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;border-radius:10px}}
 @media (prefers-color-scheme:dark){{body{{background:#0C1613;color:#E7F0EB}}.cartao{{background:#15221D;box-shadow:none}}.sub,.nota,.pe{{color:#93A69D}}.sobre{{color:#C5D2CB}}
 .b{{background:#15221D;border-color:#2B3B34;color:#E7F0EB}}.b.pri{{background:{cor};border-color:{cor};color:{sobre_cor}}}form{{border-color:#2B3B34}}input,textarea{{background:#0F1A16;border-color:#34463E}}
 .foto,.letra{{border-color:#15221D}}}}
 </style></head><body><div class="topo"></div><main><div class="cartao">
 {foto}<h1>{titulo}</h1>{sub}{sobre}
 <div class="botoes">{botoes}</div>{captar}
-</div><p class="pe">Página criada com <a href="/">Tagconecta</a></p></main>
+</div>{compartilhar}<p class="pe">Página criada com <a href="/">Tagconecta</a></p></main>
 {script}</body></html>"""
 
 SCRIPT = """<script>
@@ -274,6 +275,9 @@ var C="__CODIGO__";
 function conta(id){try{navigator.sendBeacon("/t/"+C+"/b/"+id)}catch(e){}}
 document.querySelectorAll("[data-b]").forEach(function(el){el.addEventListener("click",function(){conta(el.dataset.b);
  if(el.dataset.pix){var t=el.querySelector("span"),o=t.textContent;(navigator.clipboard?navigator.clipboard.writeText(el.dataset.pix):Promise.reject()).then(function(){t.textContent="Chave Pix copiada"},function(){window.prompt("Copie a chave Pix:",el.dataset.pix)});setTimeout(function(){t.textContent=o},2500)}})});
+var cp=document.getElementById("comp");if(cp)cp.addEventListener("click",function(){var u=location.origin+"/t/"+C+"?s=1",o=cp.textContent;
+ if(navigator.share){navigator.share({title:document.title,url:u}).catch(function(){});return}
+ (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){cp.textContent="Link copiado"},function(){window.prompt("Copie o link:",u)});setTimeout(function(){cp.textContent=o},2500)});
 var f=document.getElementById("f");if(f)f.addEventListener("submit",function(e){e.preventDefault();var b=f.querySelector("button"),m=document.getElementById("m");b.disabled=true;
  fetch("/t/"+C+"/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:f.nome.value,telefone:f.telefone.value,mensagem:f.mensagem.value,site:f.site.value})})
  .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.detail||"Não foi possível enviar.");f.reset();m.textContent="Recebido. Obrigado pelo contato!"})})
@@ -315,6 +319,7 @@ def html_pagina(link: dict, empresa: str, previa=None) -> str:
                          sub=f'<p class="sub">{escape(p["subtitulo"])}</p>' if p.get("subtitulo") else "",
                          sobre=f'<p class="sobre">{escape(p["sobre"])}</p>' if p.get("sobre") else "",
                          botoes="".join(partes), captar=captar, foto=foto,
+                         compartilhar='<button class="comp" id="comp" type="button">Compartilhar este cartão</button>',
                          script=INERTE if previa is not None else SCRIPT.replace("__CODIGO__", cod))
     if previa is not None:             # na prévia dá para rolar, mas o teclado não entra nos botões (o texto do cliente já está escapado)
         for tag in ("<a ", "<button ", "<input ", "<textarea "):

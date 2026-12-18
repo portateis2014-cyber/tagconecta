@@ -364,7 +364,9 @@ def test_duplicar_lote_e_endereco_proprio(app_limpo):
     v = novo(main.app)
     assert "Modelo da Loja" in v.get("/c/loja-modelo", headers=ANDROID).text and "Modelo da Loja" in v.get("/c/LOJA-MODELO", headers=ANDROID).text
     assert v.get("/c/nao-existe", headers=ANDROID).status_code == 404
-    assert c.get(f"/api/links/{base['id']}/estatisticas").json()["origem"] == {"nfc": 0, "qr": 0, "link": 2}
+    pagina_html = v.get(f"/t/{base['codigo']}?s=1", headers=ANDROID).text                     # link compartilhado conta como "link"
+    assert 'id="comp"' in pagina_html and "Compartilhar este cartão" in pagina_html
+    assert c.get(f"/api/links/{base['id']}/estatisticas").json()["origem"] == {"nfc": 0, "qr": 0, "link": 3}
     for ruim in ("ab", "-ana", "ana--doces", "Ana Doces", "admin", "a" * 41):
         assert c.patch(f"/api/links/{base['id']}", headers=H, json={"apelido": ruim}).status_code == 400, ruim
     # duplicar: conteúdo igual, código novo, contadores zerados, sem endereço próprio
@@ -444,3 +446,21 @@ def test_link_de_edicao_do_cliente(app_limpo):
     url3 = c.post(f"/api/links/{l['id']}/edicao", headers=H).json()["edicao_url"]
     db.banco().contas.update_many({}, {"$set": {"status": planos.TESTE, "teste_ate": "2020-01-01T00:00:00"}})
     assert cli.get(f"/api/publico/pagina/{cod}", headers={"X-Chave": url3.split("#")[1]}).status_code == 403
+
+
+def test_copia_de_seguranca(app_limpo):
+    import gzip
+    from bson import json_util
+    c = app_limpo
+    conta(c)
+    c.post("/api/links", headers=H, json={"nome": "Cartão", "tipo": "pagina", "pagina": PAGINA, "foto": PNG})
+    assert c.get("/api/admin/copia").status_code == 403                    # cliente comum não baixa
+    adm = novo(main.app)
+    assert adm.post("/api/auth/entrar", headers=H, json={"email": "admin@teste.com", "senha": "troque-esta1"}).status_code == 200
+    r = adm.get("/api/admin/copia")
+    assert r.status_code == 200 and r.headers["content-disposition"].endswith('.json.gz"')
+    d = json_util.loads(gzip.decompress(r.content).decode("utf-8"))
+    cols = d["colecoes"]
+    assert d["app"] == "tagconecta" and "sessoes" not in cols and len(cols["contas"]) >= 2 and cols["links"][0]["pagina"]["titulo"] == "Modelo da Loja"
+    assert bytes(cols["links"][0]["foto"]["dados"])[:4] == b"\x89PNG" and any(u["email"] == "ana@loja.com" for u in cols["usuarios"])
+    assert any("Cópia de segurança" in a["detalhe"] for a in db.banco().auditoria.find({}))

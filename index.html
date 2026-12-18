@@ -146,6 +146,10 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 <section class="vista" id="v-gravar">
   <div><h1>Gravar etiqueta</h1><p class="sub">Monte a lista de registros e encoste a etiqueta na traseira do celular.</p></div>
   <div class="cartao">
+    <div class="cab"><h2>O que você quer gravar?</h2></div>
+    <div class="fila" id="atalhos-grade"></div>
+  </div>
+  <div class="cartao">
     <div class="cab"><h2>Registros</h2><small id="conta-reg">2 registros</small></div>
     <div id="lista">
       <div class="reg"><span class="selo"><svg class="ic"><use href="#i-link"/></svg></span><div><div class="tipo">Link <span class="etq">exemplo</span></div><div class="tit">https://exemplo.com.br</div><div class="det">19 bytes</div></div><div class="acoes"></div></div>
@@ -249,6 +253,8 @@ main{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 28px}
 .mini-acoes a.btn,a.tipo-btn,.folha a.btn{text-decoration:none}
 .tipo-btn.perigo{color:var(--bad)}
 .mini-acoes .btn.pri{min-width:104px}
+.aviso-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.aviso-acoes .btn{text-decoration:none;min-height:40px;padding:6px 14px}
 .pg-abas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pg-abas .btn[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
 .pg-previa{display:none}
@@ -916,6 +922,7 @@ function atualizarModo() {
   st.textContent = usb.ligado ? 'Leitor USB' : temNfc ? 'NFC pronto' : 'Demonstração';
   st.className = 'pilula ' + (usb.ligado || temNfc ? 'ok' : 'demo');
   if (usb.ligado || temNfc) aviso.hidden = true;
+  else if (!emQuadro && matchMedia('(pointer:fine) and (min-width:900px)').matches) { aviso.innerHTML = '<b>No computador, grave com um leitor USB.</b> Ligue um leitor de mesa, como o ACR122U, e abra o programa Tagconecta Ponte. Sem leitor, os botões simulam uma etiqueta virtual. <span class="aviso-acoes"><button class="btn" type="button" data-acao="usb-conectar">Conectar leitor USB</button><a class="btn" href="#ferramentas">Como instalar</a></span>'; aviso.hidden = false; }
   else { aviso.innerHTML = '<b>Modo demonstração.</b> ' + esc(motivoDemo) + ' Enquanto isso, os botões simulam uma etiqueta virtual. No computador, conecte um leitor USB em Ferramentas.'; aviso.hidden = false; }
   $('#usb-estado').textContent = usb.ligado ? (usb.leitor ? 'Conectado: ' + usb.leitor + '. ' + (usb.presente ? 'Etiqueta no leitor: ' + serieDeUid(usb.uid) + '.' : 'Nenhuma etiqueta no leitor.') : 'Programa conectado, mas nenhum leitor USB foi encontrado. Confira o cabo.')
     : 'Use um leitor de mesa, como o ACR122U, com o programa Tagconecta Ponte aberto no computador.';
@@ -957,6 +964,14 @@ const salvarLista = () => guarda.por(CH.rascunho, lista);
 function linhaRegistro(n, extra) {
   const d = descrever(n);
   return `<div class="reg${extra && extra.larga ? ' larga' : ''}"><span class="selo">${ic(d.icone)}</span><div><div class="tipo">${esc(d.tipo)}${extra && extra.exemplo ? ' <span class="etq">exemplo</span>' : ''}${extra && extra.variavel ? ' <span class="etq">variável</span>' : ''}</div><div class="tit">${esc(d.tit.length > 180 ? d.tit.slice(0, 180) + '…' : d.tit)}</div><div class="det">${d.sub ? esc(d.sub) + ' · ' : ''}${plural(tamanho(n), 'byte', 'bytes')}</div></div><div class="acoes">${extra ? extra.acoes(d) : ''}</div></div>`;
+}
+/* Os dois registros de exemplo da primeira abertura só mostram como a lista funciona: não vão para a etiqueta junto com o que a pessoa criar. */
+function tirarExemplosIniciais() { if (lista.length && lista.every(it => it.exemplo && /^ex\d$/.test(it.uid))) lista = []; }
+const ATALHOS = ['link', 'whatsapp', 'wifi', 'contato', 'pix', 'texto'];
+function desenharAtalhos() {
+  const b = (attrs, icone, nome) => `<button class="btn" type="button" ${attrs}>${ic(icone)}${esc(nome)}</button>`;
+  $('#atalhos-grade').innerHTML = (nuvem.on ? b('data-acao="atalho-pagina"', 'cartao', 'Cartão digital') : '') +
+    ATALHOS.map(k => b(`data-acao="form" data-kind="${k}"`, TIPOS[k].icone, k === 'pix' ? 'Pix' : TIPOS[k].nome)).join('') + b('data-acao="novo"', 'mais', 'Outros tipos');
 }
 function desenharLista() {
   const el = $('#lista');
@@ -1036,7 +1051,7 @@ function enviarForm(form) {
   else if (T.valida && !Object.values(f).some(v => TEM_VAR.test(v))) erro = T.valida(f);
   if (erro) { const e = $('#form-erro'); e.textContent = erro; e.hidden = false; return; }
   if (form.dataset.i !== '') { const it = lista[+form.dataset.i]; it.f = f; delete it.exemplo; }
-  else lista.push({ uid: novoId(), kind, f });
+  else { tirarExemplosIniciais(); lista.push({ uid: novoId(), kind, f }); }
   salvarLista(); desenharLista(); fecharFolha();
 }
 function folhaPerfil() {
@@ -1376,7 +1391,7 @@ async function iniciarNuvem() {
   if (r.status === 401) { location.href = '/entrar'; return; }
   if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return;   // site estático, sem servidor
   nuvem.eu = await r.json(); nuvem.on = true;
-  $('#nav-conta').hidden = false; $('#nav-links').hidden = false;
+  $('#nav-conta').hidden = false; $('#nav-links').hidden = false; desenharAtalhos();
   $('#usb-ajuda').insertAdjacentText('beforeend', ['https://tagconecta.onrender.com', 'https://tagconecta-app.onrender.com'].includes(location.origin) ? '' : ' Neste endereço, abra a ponte com a opção --origem ' + location.origin + '.');
   nuvem.puxando = true;
   try {
@@ -1399,9 +1414,9 @@ async function desenharConta() {
   try { [a, usuarios, rels, nuvem.links, res] = await Promise.all([apiN('/api/assinatura'), apiN('/api/usuarios'), apiN('/api/relatorios'), apiN('/api/links'), apiN('/api/links/resumo').catch(() => null)]); } catch (e) { $('#conta-corpo').innerHTML = `<div class="cartao"><p class="vazio">${esc(e.message)}</p></div>`; return; }
   const rec = eu.recursos, temLinks = eu.plano.recursos.includes('links');
   const planosHtml = Object.entries(a.planos).map(([k, pl]) => `<div class="plano ${k === a.atual.chave && sit.status === 'ativa' ? 'atual' : ''}"><b>${esc(pl.nome)}</b><span class="preco">${reais(pl.preco)} por mês · ${pl.usuarios} ${pl.usuarios > 1 ? 'usuários' : 'usuário'} · ${pl.links} links</span><p>${esc((pl.recursos || []).map(x => rec[x]).filter(Boolean).join(' · ') || 'Ler e gravar etiquetas')}</p>${dono ? (k === a.atual.chave && sit.status === 'ativa' ? '<span class="dica">Seu plano atual.</span>' : `<button class="btn ${pl.destaque ? 'pri' : ''}" type="button" data-acao="assinar" data-plano="${esc(k)}">Assinar ${esc(pl.nome)}</button>`) : ''}</div>`).join('');
-  const linksHtml = nuvem.links.map((l, i) => { const pg = l.tipo === 'pagina', rg = l.regras || {}, nRegras = ['ios', 'android', 'fora', 'valido_ate'].filter(k => rg[k]).length; return `<div class="reg larga" data-busca="${esc((l.nome + ' ' + (pg ? l.pagina.titulo + ' ' + (l.pagina.subtitulo || '') : l.destino) + ' ' + (l.apelido || '') + ' ' + l.codigo).toLowerCase())}"><span class="selo">${ic(pg ? 'cartao' : 'link')}</span><div><div class="tipo">${l.ativo ? '' : '<span class="etq">pausado</span> '}${pg ? 'Página · ' : ''}${plural(l.toques, 'leitura', 'leituras')}${pg && l.contatos ? ' · ' + plural(l.contatos, 'contato', 'contatos') : ''}${l.ultimo_toque ? ' · última em ' + esc(new Date(l.ultimo_toque.replace(' ', 'T')).toLocaleDateString('pt-BR')) : ''}</div><div class="tit">${esc(l.nome)}</div><div class="det">${esc(l.apelido_url || l.url)}<br>${pg ? 'abre a página “' + esc(l.pagina.titulo) + '”, com ' + plural(l.pagina.botoes.length, 'botão', 'botões') : 'leva para ' + esc(l.destino) + (nRegras ? ' · ' + plural(nRegras, 'regra', 'regras') : '')}</div></div><div class="mini-acoes" style="grid-column:2"><button class="btn pri" type="button" data-acao="link-gravar" data-i="${i}">${ic('gravar')}Gravar</button><button class="btn" type="button" data-acao="${pg ? 'pagina-editar' : 'link-editar'}" data-i="${i}">${pg ? 'Editar' : 'Trocar destino'}</button><button class="btn" type="button" data-acao="link-stats" data-i="${i}">Leituras</button><button class="btn" type="button" data-acao="link-mais" data-i="${i}" aria-label="Mais opções de ${esc(l.nome)}">Mais</button></div></div>`; }).join('');
+  const linksHtml = nuvem.links.map((l, i) => { const pg = l.tipo === 'pagina', rg = l.regras || {}, nRegras = ['ios', 'android', 'fora', 'valido_ate'].filter(k => rg[k]).length; return `<div class="reg larga" data-busca="${esc((l.nome + ' ' + (pg ? l.pagina.titulo + ' ' + (l.pagina.subtitulo || '') : l.destino) + ' ' + (l.apelido || '') + ' ' + l.codigo).toLowerCase())}"><span class="selo">${ic(pg ? 'cartao' : 'link')}</span><div><div class="tipo">${l.ativo ? '' : '<span class="etq">pausado</span> '}${pg ? 'Página · ' : ''}${plural(l.toques, 'leitura', 'leituras')}${pg && l.contatos ? ' · ' + plural(l.contatos, 'contato', 'contatos') : ''}${pg && l.editado_pelo_dono_em ? ' · editada pelo dono em ' + esc(new Date(l.editado_pelo_dono_em.replace(' ', 'T')).toLocaleDateString('pt-BR')) : ''}${l.ultimo_toque ? ' · última em ' + esc(new Date(l.ultimo_toque.replace(' ', 'T')).toLocaleDateString('pt-BR')) : ''}</div><div class="tit">${esc(l.nome)}</div><div class="det">${esc(l.apelido_url || l.url)}<br>${pg ? 'abre a página “' + esc(l.pagina.titulo) + '”, com ' + plural(l.pagina.botoes.length, 'botão', 'botões') : 'leva para ' + esc(l.destino) + (nRegras ? ' · ' + plural(nRegras, 'regra', 'regras') : '')}</div></div><div class="mini-acoes" style="grid-column:2"><button class="btn pri" type="button" data-acao="link-gravar" data-i="${i}">${ic('gravar')}Gravar</button><button class="btn" type="button" data-acao="${pg ? 'pagina-editar' : 'link-editar'}" data-i="${i}">${pg ? 'Editar' : 'Trocar destino'}</button><button class="btn" type="button" data-acao="link-stats" data-i="${i}">Leituras</button><button class="btn" type="button" data-acao="link-mais" data-i="${i}" aria-label="Mais opções de ${esc(l.nome)}">Mais</button></div></div>`; }).join('');
   const maxRes = res ? Math.max(1, ...res.dias.map(d => d.n)) : 1;
-  const resumoHtml = res && res.total ? `<div class="painel-res"><p><b>${plural(res.total, 'leitura', 'leituras')}</b> nos últimos 30 dias${res.contatos ? ' · ' + plural(res.contatos, 'contato recebido', 'contatos recebidos') : ''}</p><div class="barras" role="img" aria-label="Leituras por dia de todos os links nos últimos 30 dias, máximo de ${maxRes} em um dia">${res.dias.map(d => `<i style="height:${Math.round(d.n / maxRes * 100)}%" title="${d.dia.split('-').reverse().slice(0, 2).join('/')}: ${d.n}"></i>`).join('')}</div><p class="det" style="margin-top:6px">Android ${res.aparelhos.android} · iPhone ${res.aparelhos.ios} · outros ${res.aparelhos.outros} · por QR Code ${res.origem.qr}${res.mais_lidos.length ? '<br>Mais lido: ' + esc(res.mais_lidos[0].nome) + ' (' + res.mais_lidos[0].n + ')' : ''}</p></div>` : '';
+  const resumoHtml = res && res.total ? `<div class="painel-res"><p><b>${plural(res.total, 'leitura', 'leituras')}</b> nos últimos 30 dias${res.contatos ? ' · ' + plural(res.contatos, 'contato recebido', 'contatos recebidos') : ''}</p><div class="barras" role="img" aria-label="Leituras por dia de todos os links nos últimos 30 dias, máximo de ${maxRes} em um dia">${res.dias.map(d => `<i style="height:${Math.round(d.n / maxRes * 100)}%" title="${d.dia.split('-').reverse().slice(0, 2).join('/')}: ${d.n}"></i>`).join('')}</div><p class="det" style="margin-top:6px">Android ${res.aparelhos.android} · iPhone ${res.aparelhos.ios} · outros ${res.aparelhos.outros} · por QR Code ${res.origem.qr} · por link ${res.origem.link || 0}${res.mais_lidos.length ? '<br>Mais lido: ' + esc(res.mais_lidos[0].nome) + ' (' + res.mais_lidos[0].n + ')' : ''}</p></div>` : '';
   const comFoco = document.activeElement && document.activeElement.id === 'f-busca-links';
   $('#links-corpo').innerHTML = `<div class="vista">
     <div class="cartao"><div class="cab"><h2>Criar</h2><small>${nuvem.links.length} de ${eu.plano.links}</small></div>
@@ -1442,7 +1457,7 @@ async function folhaLinkStats(l) {
     abrirFolha(topoFolha('Leituras') + `<p><b>${esc(l.nome)}</b> · ${plural(e.total, 'leitura', 'leituras')} no total · ${soma} nos últimos 30 dias</p>
       <div class="barras" role="img" aria-label="Leituras por dia nos últimos 30 dias, máximo de ${max} em um dia">${e.dias.map(d => `<i style="height:${Math.round(d.n / max * 100)}%" title="${dm(d.dia)}: ${d.n}"></i>`).join('')}</div>
       <div class="barras-leg"><span>${dm(e.dias[0].dia)}</span><span>pico de ${max} por dia</span><span>${dm(e.dias[29].dia)}</span></div>
-      ${soma ? `<h3 style="margin-top:8px">De onde vêm</h3><p class="det">Android ${e.aparelhos.android} · iPhone ${e.aparelhos.ios} · outros ${e.aparelhos.outros}<br>Pela etiqueta ${e.origem.nfc} · pelo QR Code ${e.origem.qr}</p>
+      ${soma ? `<h3 style="margin-top:8px">De onde vêm</h3><p class="det">Android ${e.aparelhos.android} · iPhone ${e.aparelhos.ios} · outros ${e.aparelhos.outros}<br>Pela etiqueta ${e.origem.nfc} · pelo QR Code ${e.origem.qr} · por link ${e.origem.link || 0}</p>
       <h3 style="margin-top:8px">Horário</h3><div class="barras" role="img" aria-label="Leituras por hora do dia nos últimos 30 dias, com mais leituras às ${pico} horas">${e.horas.map((n, h) => `<i style="height:${Math.round(n / maxH * 100)}%" title="${h}h: ${n}"></i>`).join('')}</div><div class="barras-leg"><span>0h</span><span>mais leituras às ${pico}h</span><span>23h</span></div>` : ''}
       ${e.botoes.length ? `<h3 style="margin-top:8px">Cliques nos botões</h3>` + e.botoes.map(b => `<div class="pg-clique"><span>${esc(b.rotulo)}</span><b>${b.n}</b><i style="width:${Math.round(b.n / maxB * 100)}%"></i></div>`).join('') : ''}
       <h3 style="margin-top:8px">Por etiqueta</h3>${e.etiquetas.length ? e.etiquetas.map(t => `<div class="reg"><span class="selo">${ic('ler')}</span><div><div class="tit">${esc(serieDeUid(t.uid))}</div><div class="det">${plural(t.n, 'leitura', 'leituras')}</div></div><div class="acoes"></div></div>`).join('') : '<p class="vazio">Para contar por etiqueta, grave o link em série com a opção de contar por etiqueta.</p>'}
@@ -1605,7 +1620,7 @@ function folhaEscolherLink() {
   if (!nuvem.links.length) { fecharFolha(); location.hash = 'conta'; avisar('Crie o primeiro link dinâmico em Conta.'); return; }
   abrirFolha(topoFolha('Link dinâmico') + `<label class="opcao" for="chk-por-etiqueta"><input type="checkbox" id="chk-por-etiqueta"><span>Contar as leituras de cada etiqueta. Vale em Gravar em série e Gravar com planilha.</span></label><div class="lista-modelos">` + nuvem.links.map((l, i) => `<button class="tipo-btn" type="button" data-acao="link-escolhido" data-i="${i}">${ic('link')}<span>${esc(l.nome)}<small>${esc(l.tipo === 'pagina' ? 'Página: ' + l.pagina.titulo : l.destino)}</small></span></button>`).join('') + '</div>');
 }
-const porLinkNaLista = (l, porEtiqueta) => { lista.push({ uid: novoId(), kind: 'link', f: { url: l.url + (porEtiqueta ? '?u={uid}' : '') } }); salvarLista(); desenharLista(); };
+const porLinkNaLista = (l, porEtiqueta) => { tirarExemplosIniciais(); lista.push({ uid: novoId(), kind: 'link', f: { url: l.url + (porEtiqueta ? '?u={uid}' : '') } }); salvarLista(); desenharLista(); };
 function folhaUsuario() {
   abrirFolha(topoFolha('Adicionar usuário') + `<form id="form-usuario" novalidate style="display:flex;flex-direction:column;gap:12px"><div class="campo"><label for="f-us-nome">Nome</label><input id="f-us-nome" name="nome" type="text" autocomplete="off"></div><div class="campo"><label for="f-us-email">E-mail</label><input id="f-us-email" name="email" type="email" autocomplete="off"></div><div class="campo"><label for="f-us-papel">Acesso</label><select id="f-us-papel" name="papel"><option value="operador">Operador: lê e grava etiquetas</option><option value="admin">Administrador: também cuida de links e usuários</option></select></div><div class="campo"><label for="f-us-senha">Senha inicial</label><input id="f-us-senha" name="senha" type="text" autocomplete="off"><span class="dica">A pessoa troca no primeiro acesso.</span></div><p class="erro" id="form-erro" role="alert" hidden></p><button class="btn pri largo" type="submit">Criar usuário</button></form>`);
 }
@@ -1664,6 +1679,7 @@ const bloquearEtiqueta = () => operar({ titulo: 'Bloquear etiqueta', acao: async
 const ACOES = {
   novo: folhaTipos,
   form: el => folhaForm(el.dataset.kind),
+  'atalho-pagina': () => { location.hash = 'links'; folhaModelosPagina(); },
   editar: el => folhaForm(lista[+el.dataset.i].kind, +el.dataset.i),
   remover: el => { lista.splice(+el.dataset.i, 1); salvarLista(); desenharLista(); },
   subir: el => { const i = +el.dataset.i; if (i > 0) { [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]]; salvarLista(); desenharLista(); } },
@@ -1676,7 +1692,7 @@ const ACOES = {
   'comecar-planilha': () => { const d = planilha; fecharFolha(); if (d && d.linhas.length) gravarEmSerie('Gravar com planilha', d, null); },
   'exportar-relatorio': () => { if (relatorio) entregarArquivo('tagconecta-relatorio.csv', paraCsv(relatorio.cab, relatorio.linhas), 'text/csv'); },
   modelos: folhaModelos,
-  'usar-modelo': el => { MODELOS[+el.dataset.i].itens.forEach(([kind, f]) => lista.push({ uid: novoId(), kind, f: Object.assign({}, f), exemplo: true })); salvarLista(); desenharLista(); fecharFolha(); avisar('Modelo adicionado. Edite os dados de exemplo.'); },
+  'usar-modelo': el => { tirarExemplosIniciais(); MODELOS[+el.dataset.i].itens.forEach(([kind, f]) => lista.push({ uid: novoId(), kind, f: Object.assign({}, f), exemplo: true })); salvarLista(); desenharLista(); fecharFolha(); avisar('Modelo adicionado. Edite os dados de exemplo.'); },
   'qr-lista': el => folhaQr(normDe(lista[+el.dataset.i])),
   'qr-leitura': el => folhaQr(ultima.registros[+el.dataset.i]),
   'ler-qr': () => { const i = $('#arq-qr'); i.value = ''; i.click(); },
@@ -1789,7 +1805,7 @@ window.addEventListener('hashchange', mostrarVista);
 atualizarModo();
 if (emQuadro) $('#usb-ajuda').textContent = 'O leitor USB funciona no endereço publicado, aberto no Chrome ou Edge do computador com o programa Tagconecta Ponte.';
 else if (!temNfc && guarda.ler('tagconecta.usb', 0)) conectarPonte().catch(() => {});
-desenharLista(); desenharSalvos(); desenharInventario(); mostrarVista();
+desenharAtalhos(); desenharLista(); desenharSalvos(); desenharInventario(); mostrarVista();
 iniciarNuvem();
 if ('serviceWorker' in navigator && !emQuadro && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

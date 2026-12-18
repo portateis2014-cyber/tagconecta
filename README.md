@@ -82,3 +82,11 @@ By Portáteis Tecnologias
 - **Regras do link**: destino por aparelho (iPhone ou Android), fora do horário de funcionamento e validade com destino de reserva.
 - **Estatísticas**: leituras por dia, por hora, por aparelho, pela etiqueta ou pelo QR Code (`?q=1`), e cliques por botão. Prévias de mensagem e robôs não contam; `?ver=1` também não.
 - **Contatos**: ficam em `contatos`, com exportação em CSV. São dados pessoais de terceiros: a conta do cliente responde por eles.
+
+## Praticidade
+
+- **Gravar direto**: o botão Gravar de cada página ou link já pede a etiqueta, e o editor tem "Salvar e gravar".
+- **Duplicar e lote**: `POST /api/links/{id}/duplicar` e `POST /api/links/{id}/lote` (uma pessoa por linha: nome, cargo, WhatsApp, e-mail, Instagram). O lote vale por inteiro ou não cria nada.
+- **Link para o dono editar** (`/e/{codigo}#chave`): a chave fica depois do `#`, então não chega ao servidor na abertura da página nem aparece nos registros de acesso; as chamadas a `/api/publico/pagina/{codigo}` mandam a chave no cabeçalho `X-Chave`. O dono da conta troca ou desliga o link quando quiser. Quem edita por ele não mexe no formulário de contatos.
+- **Endereço próprio**: `/c/{apelido}` abre a mesma página do link curto e conta à parte nas leituras.
+- **Cópia de segurança**: no painel, aba Atividade, "Baixar cópia do banco" (`GET /api/admin/copia`, só superadmin).

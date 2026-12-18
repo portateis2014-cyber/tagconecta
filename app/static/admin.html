@@ -95,7 +95,8 @@ const ABAS = {
   },
   async atividade() {
     const a = await api("/api/admin/auditoria");
-    return `<div class="ad-cartao"><h2>Atividade recente</h2><div class="ad-rolar"><table><thead><tr><th>Quando</th><th>Conta</th><th>Ação</th><th>Detalhe</th></tr></thead>
+    return `<div class="ad-cartao"><h2>Cópia de segurança</h2><p class="vazio" style="text-align:left">Baixa o banco inteiro em um arquivo: contas, páginas, leituras e contatos. Guarde em lugar seguro, porque tem dados dos clientes. Vale fazer toda semana.</p><a class="btn" href="/api/admin/copia" download style="text-decoration:none;display:inline-flex;align-items:center">Baixar cópia do banco</a></div>
+      <div class="ad-cartao"><h2>Atividade recente</h2><div class="ad-rolar"><table><thead><tr><th>Quando</th><th>Conta</th><th>Ação</th><th>Detalhe</th></tr></thead>
       <tbody>${a.map(x => `<tr><td style="white-space:nowrap">${dataHoraBR(x.em)}</td><td>${esc(x.conta)}</td><td>${esc(x.acao)}</td><td>${esc(x.detalhe)}</td></tr>`).join("") || '<tr><td colspan="4" class="vazio">Nada registrado ainda.</td></tr>'}</tbody></table></div></div>`;
   }
 };
