@@ -247,7 +247,7 @@ def test_cartao_digital_cliques_e_contatos(app_limpo):
     assert v.post(f"/t/{cod}/contato", json={"nome": "Robô", "telefone": "75 98888-2222", "site": "http://spam"}).status_code == 200
     assert v.post(f"/t/{cod}/contato", json={"nome": "B", "telefone": "12"}).status_code == 400
     e = c.get(f"/api/links/{l['id']}/estatisticas").json()
-    assert e["total"] == 2 and e["aparelhos"] == {"android": 1, "ios": 1, "outros": 0} and e["origem"] == {"nfc": 1, "qr": 1}
+    assert e["total"] == 2 and e["aparelhos"] == {"android": 1, "ios": 1, "outros": 0} and e["origem"] == {"nfc": 1, "qr": 1, "link": 0}
     assert sum(e["horas"]) == 2 and e["contatos"] == 1
     assert [(b["rotulo"], b["n"]) for b in e["botoes"]][0] == ("WhatsApp", 2) and e["botoes"][-1] == {"rotulo": "Salvar contato", "n": 1}
     ct = c.get(f"/api/links/{l['id']}/contatos").json()
@@ -348,3 +348,99 @@ def test_previa_da_pagina(app_limpo):
     l = c.post("/api/links", headers=H, json={"nome": "Real", "tipo": "pagina", "pagina": {"titulo": "Loja", "botoes": [{"tipo": "pix", "valor": "k@k.com"}]}}).json()
     real = novo(main.app).get(f"/t/{l['codigo']}", headers=ANDROID).text
     assert 'var C="' + l["codigo"] + '";' in real and "pointer-events:none" not in real and "sendBeacon" in real
+
+
+PAGINA = {"titulo": "Modelo da Loja", "subtitulo": "Equipe de vendas", "cor": "#224466", "salvar_contato": True, "captar": True,
+          "botoes": [{"tipo": "whatsapp", "valor": "75 3333-0000"}, {"tipo": "link", "valor": "loja.com", "rotulo": "Site"}]}
+
+
+def test_duplicar_lote_e_endereco_proprio(app_limpo):
+    c = app_limpo
+    conta(c)
+    planos.PLANOS[planos.PLANO_TESTE]["links"] = 50
+    base = c.post("/api/links", headers=H, json={"nome": "Modelo", "tipo": "pagina", "pagina": PAGINA, "foto": PNG, "apelido": "Loja-Modelo"}).json()
+    assert base["apelido"] == "loja-modelo" and base["apelido_url"].endswith("/c/loja-modelo") and base["edicao_url"] is None
+    # endereço próprio abre a mesma página e conta como "link"
+    v = novo(main.app)
+    assert "Modelo da Loja" in v.get("/c/loja-modelo", headers=ANDROID).text and "Modelo da Loja" in v.get("/c/LOJA-MODELO", headers=ANDROID).text
+    assert v.get("/c/nao-existe", headers=ANDROID).status_code == 404
+    assert c.get(f"/api/links/{base['id']}/estatisticas").json()["origem"] == {"nfc": 0, "qr": 0, "link": 2}
+    for ruim in ("ab", "-ana", "ana--doces", "Ana Doces", "admin", "a" * 41):
+        assert c.patch(f"/api/links/{base['id']}", headers=H, json={"apelido": ruim}).status_code == 400, ruim
+    # duplicar: conteúdo igual, código novo, contadores zerados, sem endereço próprio
+    d = c.post(f"/api/links/{base['id']}/duplicar", headers=H).json()
+    assert d["nome"] == "Modelo (cópia)" and d["codigo"] != base["codigo"] and d["toques"] == 0 and "apelido" not in d
+    assert d["pagina"]["titulo"] == "Modelo da Loja" and d["foto_url"] and v.get(f"/t/{d['codigo']}/foto").content[:4] == b"\x89PNG"
+    assert c.patch(f"/api/links/{d['id']}", headers=H, json={"apelido": "loja-modelo"}).status_code == 409        # já usado pela outra
+    assert c.patch(f"/api/links/{base['id']}", headers=H, json={"apelido": "loja-modelo"}).status_code == 200     # a própria pode regravar
+    assert "apelido" not in c.patch(f"/api/links/{base['id']}", headers=H, json={"apelido": ""}).json()
+    assert v.get("/c/loja-modelo", headers=ANDROID).status_code == 404
+    destino = c.post("/api/links", headers=H, json={"nome": "Site", "destino": "https://loja.com", "apelido": "site"}).json()
+    assert v.get("/c/site", headers=IPHONE, follow_redirects=False).headers["location"] == "https://loja.com"
+    r = c.post(f"/api/links/{destino['id']}/duplicar", headers=H)
+    assert r.status_code == 200 and r.json()["destino"] == "https://loja.com", r.text
+    # lote: um cartão por pessoa, trocando os contatos; quem não tem o botão ganha um
+    linhas = [{"nome": "Ana Souza", "subtitulo": "Gerente", "whatsapp": "75 99999-1111", "email": "ana@loja.com"},
+              {"nome": "Beto Lima", "whatsapp": "(75) 98888-2222", "instagram": "@beto.lima"}, {"nome": "  "}]
+    r = c.post(f"/api/links/{base['id']}/lote", headers=H, json={"linhas": linhas, "edicao": True})
+    assert r.status_code == 200, r.text
+    ana, beto = r.json()["criados"]
+    assert ana["nome"] == "Ana Souza" and ana["pagina"]["subtitulo"] == "Gerente" and beto["pagina"]["subtitulo"] == "Equipe de vendas"
+    assert [(b["tipo"], b["valor"]) for b in ana["pagina"]["botoes"]] == [("whatsapp", "5575999991111"), ("link", "https://loja.com"), ("email", "ana@loja.com")]
+    assert [(b["tipo"], b["valor"]) for b in beto["pagina"]["botoes"]] == [("whatsapp", "5575988882222"), ("link", "https://loja.com"), ("instagram", "beto.lima")]
+    assert ana["edicao_url"] and ana["edicao_url"] != beto["edicao_url"] and ana["foto_url"] and ana["pagina"]["captar"] is True
+    ids = {b["id"] for l in (base, ana, beto) for b in l["pagina"]["botoes"]}
+    assert len(ids) == 2 + 3 + 3                                             # cada cartão conta os próprios cliques
+    antes = db.banco().links.count_documents({})
+    r = c.post(f"/api/links/{base['id']}/lote", headers=H, json={"linhas": [{"nome": "Caio", "whatsapp": "75 97777-3333"}, {"nome": "Dani", "whatsapp": "123"}]})
+    assert r.status_code == 400 and "linha 2 (Dani)" in r.json()["detail"] and db.banco().links.count_documents({}) == antes     # ou tudo, ou nada
+    assert c.post(f"/api/links/{destino['id']}/lote", headers=H, json={"linhas": [{"nome": "X Y"}]}).status_code == 400
+    assert c.post(f"/api/links/{base['id']}/lote", headers=H, json={"linhas": []}).status_code == 400
+    # limite do plano vale para o lote inteiro
+    planos.PLANOS[planos.PLANO_TESTE]["links"] = antes + 1
+    assert c.post(f"/api/links/{base['id']}/lote", headers=H, json={"linhas": [{"nome": "Eva Reis"}, {"nome": "Fabio Sá"}]}).status_code == 403
+    assert c.post(f"/api/links/{base['id']}/duplicar", headers=H).status_code == 200
+    assert c.post(f"/api/links/{base['id']}/duplicar", headers=H).status_code == 403
+
+
+def test_link_de_edicao_do_cliente(app_limpo):
+    c = app_limpo
+    conta(c)
+    l = c.post("/api/links", headers=H, json={"nome": "Cartão", "tipo": "pagina", "pagina": PAGINA, "foto": PNG}).json()
+    cod = l["codigo"]
+    cli = novo(main.app)                                   # o dono do cartão, sem conta
+    assert cli.get(f"/e/{cod}").status_code == 200 and cli.get(f"/e/{cod}").headers["referrer-policy"] == "no-referrer"
+    assert cli.get(f"/api/publico/pagina/{cod}", headers={"X-Chave": "qualquer"}).status_code == 404       # sem link gerado, ninguém edita
+    url = c.post(f"/api/links/{l['id']}/edicao", headers=H).json()["edicao_url"]
+    assert url.split("#")[0].endswith(f"/e/{cod}") and c.post(f"/api/links/{l['id']}/edicao", headers=H).json()["edicao_url"] == url
+    K = {"X-Chave": url.split("#")[1], "X-TC": "1"}
+    for ruim in ({}, {"X-Chave": ""}, {"X-Chave": "errada"}):
+        assert cli.get(f"/api/publico/pagina/{cod}", headers=ruim).status_code == 404, ruim
+    d = cli.get(f"/api/publico/pagina/{cod}", headers=K).json()
+    assert d["pagina"]["titulo"] == "Modelo da Loja" and d["foto_url"] and d["empresa"] == "Loja da Ana" and d["url"].endswith(f"/t/{cod}")
+    nova = dict(d["pagina"], titulo="Ana <b>Souza</b>", captar=False, captar_titulo="Hackeado",
+                botoes=d["pagina"]["botoes"][:1] + [{"tipo": "instagram", "valor": "@ana"}])
+    h = cli.post(f"/api/publico/pagina/{cod}/previa", headers=K, json={"pagina": dict(nova, titulo=""), "foto": d["foto_url"]}).json()["html"]
+    assert "Seu nome ou negócio" in h and 'id="f"' in h and "<script" not in h
+    assert cli.put(f"/api/publico/pagina/{cod}", headers={"X-Chave": K["X-Chave"]}, json={"pagina": nova}).status_code == 403    # sem o cabeçalho do app
+    r = cli.put(f"/api/publico/pagina/{cod}", headers=K, json={"pagina": nova, "foto": None})
+    assert r.status_code == 200 and r.json()["foto_url"] is None
+    salvo = db.banco().links.find_one({"_id": l["id"]})
+    assert salvo["pagina"]["titulo"] == "Ana <b>Souza</b>" and salvo["pagina"]["captar"] is True and salvo["pagina"]["captar_titulo"] == "Deixe seu contato"
+    assert salvo["pagina"]["botoes"][0]["id"] == d["pagina"]["botoes"][0]["id"] and "foto" not in salvo and salvo["nome"] == "Cartão"
+    assert "Ana &lt;b&gt;Souza&lt;/b&gt;" in novo(main.app).get(f"/t/{cod}", headers=ANDROID).text
+    assert cli.put(f"/api/publico/pagina/{cod}", headers=K, json={"pagina": {"titulo": "A"}}).status_code == 400
+    assert any("editada pelo link de edição" in a["detalhe"] for a in db.banco().auditoria.find({}))
+    # trocar o link invalida o anterior; desligar invalida todos
+    url2 = c.post(f"/api/links/{l['id']}/edicao", headers=H, json={"novo": True}).json()["edicao_url"]
+    assert url2 != url and cli.get(f"/api/publico/pagina/{cod}", headers=K).status_code == 404
+    K2 = {"X-Chave": url2.split("#")[1], "X-TC": "1"}
+    assert cli.get(f"/api/publico/pagina/{cod}", headers=K2).status_code == 200
+    assert c.delete(f"/api/links/{l['id']}/edicao", headers=H).json()["edicao_url"] is None
+    assert cli.put(f"/api/publico/pagina/{cod}", headers=K2, json={"pagina": nova}).status_code == 404
+    # link de destino não tem edição; conta vencida também não
+    dest = c.post("/api/links", headers=H, json={"nome": "Site", "destino": "https://loja.com"}).json()
+    assert c.post(f"/api/links/{dest['id']}/edicao", headers=H).status_code == 400
+    url3 = c.post(f"/api/links/{l['id']}/edicao", headers=H).json()["edicao_url"]
+    db.banco().contas.update_many({}, {"$set": {"status": planos.TESTE, "teste_ate": "2020-01-01T00:00:00"}})
+    assert cli.get(f"/api/publico/pagina/{cod}", headers={"X-Chave": url3.split("#")[1]}).status_code == 403

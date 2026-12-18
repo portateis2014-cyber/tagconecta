@@ -113,6 +113,15 @@ def pagina_inicial():
     return _pagina(STATIC / "landing.html")
 
 
+@app.get("/e/{codigo}", include_in_schema=False)
+def pagina_de_edicao(codigo: str):
+    """Editor do dono do cartão. A chave fica depois do # no endereço: não chega ao servidor nem aos registros de acesso."""
+    resp = _pagina(STATIC / "editar.html")
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Robots-Tag"] = "noindex"
+    return resp
+
+
 @app.get("/entrar", include_in_schema=False)
 def pagina_entrar():
     return _pagina(STATIC / "entrar.html")
@@ -421,12 +430,49 @@ def _destino(v) -> str:
     return v
 
 
+RESERVADOS = {"admin", "api", "app", "entrar", "cadastro", "termos", "tagconecta", "suporte", "ajuda", "contato"}
+
+
+def _apelido(v, link_id=None):
+    """Endereço próprio do link (/c/apelido). Vazio tira o endereço."""
+    v = str(v or "").strip().lower().lstrip("/")
+    if not v:
+        return None
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]", v) or "--" in v or v in RESERVADOS:
+        raise HTTPException(400, "O endereço próprio aceita de 3 a 40 letras minúsculas, números e hífen, como ana-doces.")
+    if db.banco().links.find_one({"apelido": v, "_id": {"$ne": link_id}}):
+        raise HTTPException(409, f"O endereço {v} já está em uso. Escolha outro.")
+    return v
+
+
+def _novo_link(doc: dict) -> dict:
+    """Grava um link novo, sorteando o código até achar um livre."""
+    for _ in range(8):
+        doc = {**doc, "_id": db.proximo_id("links"), "codigo": "".join(secrets.choice(ALFABETO) for _ in range(6))}
+        try:
+            db.banco().links.insert_one(doc)
+            return doc
+        except DuplicateKeyError as e:
+            if "apelido" in str(e):
+                raise HTTPException(409, "Este endereço próprio já está em uso. Escolha outro.") from None
+    raise HTTPException(500, "Não foi possível gerar o código do link. Tente de novo.")
+
+
+def _exigir_vaga(ctx: Contexto, quantos=1):
+    ctx.exigir_ativa().exigir_recurso("links")
+    if _uso(ctx.conta_id)["links"] + quantos > ctx.plano["links"]:
+        raise HTTPException(403, f"O plano {ctx.plano['nome']} permite {ctx.plano['links']} links dinâmicos. Mude de plano ou apague links que não usa.")
+
+
 def _link_publico(l, base) -> dict:
     d = {"id": l["_id"], "codigo": l["codigo"], "nome": l.get("nome"), "tipo": l.get("tipo", "destino"), "destino": l.get("destino"),
          "ativo": l.get("ativo", True), "toques": l.get("toques", 0), "ultimo_toque": l.get("ultimo_toque"),
          "criado_em": l.get("criado_em"), "url": f"{base}/t/{l['codigo']}", "regras": l.get("regras") or {}}
+    if l.get("apelido"):
+        d.update(apelido=l["apelido"], apelido_url=f"{base}/c/{l['apelido']}")
     if d["tipo"] == "pagina":
         d.update(pagina=l.get("pagina"), contatos=l.get("contatos", 0),
+                 edicao_url=f"{base}/e/{l['codigo']}#{l['chave_edicao']}" if l.get("chave_edicao") else None,
                  foto_url=f"/t/{l['codigo']}/foto?v={len(l['foto']['dados'])}" if l.get("foto") else None)
     return d
 
@@ -441,6 +487,8 @@ def _link(ctx: Contexto, link_id: int) -> dict:
 def _conteudo_do_link(ctx: Contexto, dados: dict, tipo: str) -> dict:
     """Valida o que veio do app para um link de destino ou uma página, conferindo o que o plano libera."""
     campos = {}
+    if "apelido" in dados:
+        campos["apelido"] = _apelido(dados["apelido"], dados.get("_id"))
     if tipo == "pagina":
         if "pagina" in dados:
             ctx.exigir_recurso("paginas")
@@ -467,26 +515,18 @@ def links(request: Request, ctx: Contexto = Depends(contexto)):
 
 @app.post("/api/links")
 def criar_link(request: Request, dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
-    ctx.exigir_ativa().exigir_recurso("links")
-    if _uso(ctx.conta_id)["links"] >= ctx.plano["links"]:
-        raise HTTPException(403, f"O plano {ctx.plano['nome']} permite {ctx.plano['links']} links dinâmicos. Mude de plano ou apague links que não usa.")
+    _exigir_vaga(ctx)
     nome = str(dados.get("nome") or "").strip()[:80]
     if len(nome) < 2:
         raise HTTPException(400, "Dê um nome ao link, para achar depois.")
     tipo = "pagina" if dados.get("tipo") == "pagina" else "destino"
-    conteudo = _conteudo_do_link(ctx, {"pagina": dados.get("pagina"), "foto": dados.get("foto")} if tipo == "pagina"
-                                 else {"destino": dados.get("destino"), "regras": dados.get("regras")}, tipo)
-    conteudo = {k: v for k, v in conteudo.items() if v not in (None, {})}
-    for _ in range(8):
-        doc = {"_id": db.proximo_id("links"), "conta_id": ctx.conta_id, "codigo": "".join(secrets.choice(ALFABETO) for _ in range(6)),
-               "nome": nome, "tipo": tipo, "ativo": True, "toques": 0, "criado_em": db.agora(), "criado_por": ctx.usuario["_id"], **conteudo}
-        try:
-            db.banco().links.insert_one(doc)
-            break
-        except DuplicateKeyError:
-            continue
-    else:
-        raise HTTPException(500, "Não foi possível gerar o código do link. Tente de novo.")
+    entrada = ({"pagina": dados.get("pagina"), "foto": dados.get("foto")} if tipo == "pagina"
+               else {"destino": dados.get("destino"), "regras": dados.get("regras")})
+    if dados.get("apelido"):
+        entrada["apelido"] = dados["apelido"]
+    conteudo = {k: v for k, v in _conteudo_do_link(ctx, entrada, tipo).items() if v not in (None, {})}
+    doc = _novo_link({"conta_id": ctx.conta_id, "nome": nome, "tipo": tipo, "ativo": True, "toques": 0, "criado_em": db.agora(),
+                      "criado_por": ctx.usuario["_id"], **conteudo})
     auth.auditar(ctx, "links", f"Página {doc['codigo']} criada ({nome})" if tipo == "pagina"
                  else f"Link {doc['codigo']} criado para {doc['destino'][:120]}", request)
     return _link_publico(doc, _url_base(request))
@@ -496,18 +536,22 @@ def criar_link(request: Request, dados: dict = Body(...), ctx: Contexto = Depend
 def previa_da_pagina(dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
     """Prévia do editor: a página como vai ficar, sem salvar nada. O que está incompleto aparece assim mesmo."""
     pagina = paginas.limpar_pagina(dados.get("pagina") or {}, tolerante=True)
-    foto = dados.get("foto")
-    aceita = isinstance(foto, str) and (re.fullmatch(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,300000}", foto)
-                                        or re.fullmatch(r"/t/[a-z0-9]{4,12}/foto\?v=\d+", foto))
-    return {"html": paginas.html_pagina({"codigo": "previa", "pagina": pagina}, ctx.conta.get("nome", ""), previa={"foto": foto if aceita else None})}
+    return {"html": paginas.html_pagina({"codigo": "previa", "pagina": pagina}, ctx.conta.get("nome", ""), previa={"foto": _foto_aceita(dados.get("foto"))})}
+
+
+def _foto_aceita(foto):
+    """Na prévia a foto vem como imagem nova (data URL) ou como o endereço da que já está salva. Outra coisa é ignorada."""
+    ok = isinstance(foto, str) and (re.fullmatch(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,300000}", foto)
+                                    or re.fullmatch(r"/t/[a-z0-9]{4,12}/foto\?v=\d+", foto))
+    return foto if ok else None
 
 
 @app.patch("/api/links/{link_id}")
 def alterar_link(link_id: int, request: Request, dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
     ctx.exigir_ativa()
     l = _link(ctx, link_id)
-    campos = _conteudo_do_link(ctx, dados, l.get("tipo", "destino"))
-    tirar = {k: "" for k in ("foto", "regras") if k in campos and not campos[k]}
+    campos = _conteudo_do_link(ctx, {**dados, "_id": link_id}, l.get("tipo", "destino"))
+    tirar = {k: "" for k in ("foto", "regras", "apelido") if k in campos and not campos[k]}
     campos = {k: v for k, v in campos.items() if k not in tirar}
     if "nome" in dados and len(str(dados["nome"]).strip()) >= 2:
         campos["nome"] = str(dados["nome"]).strip()[:80]
@@ -518,6 +562,143 @@ def alterar_link(link_id: int, request: Request, dados: dict = Body(...), ctx: C
         if campos.get("destino") and campos["destino"] != l.get("destino"):
             auth.auditar(ctx, "links", f"Link {l['codigo']}: destino trocado para {campos['destino'][:120]}", request)
     return _link_publico(db.banco().links.find_one({"_id": link_id}), _url_base(request))
+
+
+def _copia(l: dict, ctx: Contexto, nome: str) -> dict:
+    base = {k: l[k] for k in ("tipo", "destino", "regras", "pagina", "foto") if k in l}
+    return {**base, "conta_id": ctx.conta_id, "nome": nome[:80], "ativo": True, "toques": 0, "criado_em": db.agora(), "criado_por": ctx.usuario["_id"]}
+
+
+@app.post("/api/links/{link_id}/duplicar")
+def duplicar_link(link_id: int, request: Request, ctx: Contexto = Depends(contexto)):
+    """Cópia do link ou da página, com código novo e contadores zerados."""
+    _exigir_vaga(ctx)
+    l = _link(ctx, link_id)
+    doc = _novo_link(_copia(l, ctx, (l.get("nome") or "Link") + " (cópia)"))
+    auth.auditar(ctx, "links", f"Link {l['codigo']} duplicado em {doc['codigo']}", request)
+    return _link_publico(doc, _url_base(request))
+
+
+CAMPOS_LOTE = ("whatsapp", "telefone", "email", "instagram")
+
+
+@app.post("/api/links/{link_id}/lote")
+def cartoes_em_lote(link_id: int, request: Request, dados: dict = Body(...), ctx: Contexto = Depends(contexto)):
+    """Um cartão por pessoa, a partir de uma página-modelo: troca nome, linha de baixo e os contatos de cada um."""
+    l = _link(ctx, link_id)
+    if l.get("tipo") != "pagina":
+        raise HTTPException(400, "Escolha uma página como modelo.")
+    linhas = [x for x in (dados.get("linhas") or []) if isinstance(x, dict) and str(x.get("nome") or "").strip()]
+    if not linhas:
+        raise HTTPException(400, "Cole pelo menos uma linha com o nome da pessoa.")
+    if len(linhas) > 100:
+        raise HTTPException(400, "Crie até 100 cartões por vez.")
+    ctx.exigir_recurso("paginas")
+    _exigir_vaga(ctx, len(linhas))
+    prontos, erros = [], []
+    for n, linha in enumerate(linhas, 1):                # valida tudo antes de criar: ou vai o lote inteiro, ou nada
+        p = json.loads(json.dumps(l["pagina"]))
+        p["titulo"] = str(linha["nome"]).strip()
+        if str(linha.get("subtitulo") or "").strip():
+            p["subtitulo"] = linha["subtitulo"]
+        for campo in CAMPOS_LOTE:
+            valor = str(linha.get(campo) or "").strip()
+            if not valor:
+                continue
+            botao = next((b for b in p["botoes"] if b["tipo"] == campo), None)
+            if botao:
+                botao["valor"] = valor
+            else:
+                p["botoes"].append({"tipo": campo, "valor": valor})
+        for b in p["botoes"]:
+            b.pop("id", None)                               # cada cartão conta os próprios cliques
+        try:
+            prontos.append((p["titulo"], paginas.limpar_pagina(p)))
+        except HTTPException as e:
+            erros.append({"linha": n, "nome": p["titulo"][:60], "erro": e.detail})
+    if erros:
+        raise HTTPException(400, "Corrija a lista: " + "; ".join(f"linha {e['linha']} ({e['nome']}): {e['erro']}" for e in erros[:5]))
+    base, criados = _url_base(request), []
+    for titulo, pagina in prontos:
+        doc = _copia(l, ctx, titulo)
+        doc["pagina"] = pagina
+        if dados.get("edicao"):
+            doc["chave_edicao"] = secrets.token_urlsafe(24)
+        criados.append(_link_publico(_novo_link(doc), base))
+    auth.auditar(ctx, "links", f"{len(criados)} cartões criados em lote a partir de {l['codigo']}", request)
+    return {"criados": criados}
+
+
+@app.post("/api/links/{link_id}/edicao")
+def link_de_edicao(link_id: int, request: Request, dados: dict = Body(default={}), ctx: Contexto = Depends(contexto)):
+    """Link para o dono do cartão editar a própria página, sem conta. `novo` troca o link e invalida o anterior."""
+    ctx.exigir_ativa()
+    l = _link(ctx, link_id)
+    if l.get("tipo") != "pagina":
+        raise HTTPException(400, "Só páginas têm link de edição.")
+    if dados.get("novo") or not l.get("chave_edicao"):
+        db.banco().links.update_one({"_id": link_id}, {"$set": {"chave_edicao": secrets.token_urlsafe(24)}})
+        auth.auditar(ctx, "links", f"Link de edição gerado para a página {l['codigo']}", request)
+    return _link_publico(db.banco().links.find_one({"_id": link_id}), _url_base(request))
+
+
+@app.delete("/api/links/{link_id}/edicao")
+def revogar_edicao(link_id: int, request: Request, ctx: Contexto = Depends(contexto)):
+    ctx.exigir_ativa()
+    l = _link(ctx, link_id)
+    db.banco().links.update_one({"_id": link_id}, {"$unset": {"chave_edicao": ""}})
+    auth.auditar(ctx, "links", f"Link de edição da página {l['codigo']} desligado", request)
+    return _link_publico(db.banco().links.find_one({"_id": link_id}), _url_base(request))
+
+
+def _pagina_do_cliente(codigo: str, request: Request) -> dict:
+    """Página aberta pelo link de edição: confere a chave que veio no cabeçalho."""
+    auth.limitar("edicao:" + auth.ip(request), maximo=240, janela=3600)
+    chave = request.headers.get("x-chave", "")
+    l = db.banco().links.find_one({"codigo": codigo}) if re.fullmatch(r"[a-z0-9]{4,12}", codigo) else None
+    if not l or l.get("tipo") != "pagina" or not l.get("chave_edicao") or not secrets.compare_digest(l["chave_edicao"].encode(), chave.encode("utf-8", "replace")):
+        raise HTTPException(404, "Este link de edição não vale mais. Peça um novo a quem entregou o cartão.")
+    conta = db.banco().contas.find_one({"_id": l["conta_id"]}) or {}
+    if not planos.situacao(conta)["pode_usar"]:
+        raise HTTPException(403, "Esta página está indisponível no momento.")
+    l["_empresa"] = conta.get("nome", "")
+    return l
+
+
+def _foto_do_cliente(l):
+    return f"/t/{l['codigo']}/foto?v={len(l['foto']['dados'])}" if l.get("foto") else None
+
+
+@app.get("/api/publico/pagina/{codigo}")
+def pagina_para_editar(codigo: str, request: Request):
+    l = _pagina_do_cliente(codigo, request)
+    return {"pagina": l["pagina"], "foto_url": _foto_do_cliente(l), "url": f"{_url_base(request)}/t/{codigo}", "empresa": l["_empresa"]}
+
+
+@app.put("/api/publico/pagina/{codigo}")
+def salvar_pagina_do_cliente(codigo: str, request: Request, dados: dict = Body(...)):
+    l = _pagina_do_cliente(codigo, request)
+    pagina = paginas.limpar_pagina(dados.get("pagina"))
+    pagina["captar"], pagina["captar_titulo"] = l["pagina"].get("captar", False), l["pagina"].get("captar_titulo", "Deixe seu contato")
+    campos, tirar = {"pagina": pagina, "editado_pelo_cliente_em": db.agora()}, {}
+    if "foto" in dados:
+        foto = paginas.limpar_foto(dados["foto"])
+        if foto:
+            campos["foto"] = foto
+        else:
+            tirar["foto"] = ""
+    db.banco().links.update_one({"_id": l["_id"]}, {"$set": campos, **({"$unset": tirar} if tirar else {})})
+    auth.auditar(l["conta_id"], "links", f"Página {codigo} editada pelo link de edição", request)
+    l = db.banco().links.find_one({"_id": l["_id"]})
+    return {"ok": True, "pagina": l["pagina"], "foto_url": _foto_do_cliente(l)}
+
+
+@app.post("/api/publico/pagina/{codigo}/previa")
+def previa_do_cliente(codigo: str, request: Request, dados: dict = Body(...)):
+    l = _pagina_do_cliente(codigo, request)
+    pagina = paginas.limpar_pagina(dados.get("pagina") or {}, tolerante=True)
+    pagina["captar"], pagina["captar_titulo"] = l["pagina"].get("captar", False), l["pagina"].get("captar_titulo", "Deixe seu contato")
+    return {"html": paginas.html_pagina({"codigo": "previa", "pagina": pagina}, l["_empresa"], previa={"foto": _foto_aceita(dados.get("foto"))})}
 
 
 @app.delete("/api/links/{link_id}")
@@ -554,7 +735,7 @@ def resumo_links(ctx: Contexto = Depends(contexto)):
             por_link[t["link_id"]] = por_link.get(t["link_id"], 0) + t.get("n", 0)
     nomes = {l["_id"]: l.get("nome") for l in b.links.find({"conta_id": ctx.conta_id}, {"nome": 1})}
     return {"total": sum(por_dia.values()), "dias": [{"dia": d, "n": n} for d, n in por_dia.items()],
-            "aparelhos": _somar(docs, "ap", ("android", "ios", "outros")), "origem": _somar(docs, "o", ("nfc", "qr")),
+            "aparelhos": _somar(docs, "ap", ("android", "ios", "outros")), "origem": _somar(docs, "o", ("nfc", "qr", "link")),
             "mais_lidos": [{"id": k, "nome": nomes.get(k, "Link apagado"), "n": n}
                            for k, n in sorted(por_link.items(), key=lambda x: -x[1])[:5] if n],
             "contatos": b.contatos.count_documents({"conta_id": ctx.conta_id})}
@@ -574,7 +755,7 @@ def estatisticas_link(link_id: int, ctx: Contexto = Depends(contexto)):
         botoes.append({"rotulo": "Salvar contato", "n": cliques.get("vcard", 0)})
     return {"total": l.get("toques", 0), "ultimo_toque": l.get("ultimo_toque"), "dias": [{"dia": d, "n": por_dia.get(d, 0)} for d in dias],
             "etiquetas": etiquetas, "aparelhos": _somar(docs, "ap", ("android", "ios", "outros")),
-            "origem": _somar(docs, "o", ("nfc", "qr")), "horas": [sum((t.get("h") or {}).get(f"{h:02d}", 0) for t in docs) for h in range(24)],
+            "origem": _somar(docs, "o", ("nfc", "qr", "link")), "horas": [sum((t.get("h") or {}).get(f"{h:02d}", 0) for t in docs) for h in range(24)],
             "botoes": botoes, "contatos": l.get("contatos", 0)}
 
 
@@ -623,8 +804,18 @@ def _link_aberto(codigo: str):
 def toque(codigo: str, request: Request, u: str = "", q: str = "", ver: str = ""):
     """Endereço gravado na etiqueta: conta o toque e abre a página ou manda para o destino da vez."""
     l, conta, aviso = _link_aberto(codigo)
-    if aviso:
-        return aviso
+    return aviso or _abrir(l, conta, request, "qr" if q else "nfc", u, ver)
+
+
+@app.get("/c/{apelido}", include_in_schema=False)
+def endereco_proprio(apelido: str, request: Request, ver: str = ""):
+    """Endereço próprio da página (para bio, assinatura de e-mail, cartão impresso)."""
+    l = db.banco().links.find_one({"apelido": apelido.lower()}) if re.fullmatch(r"[A-Za-z0-9-]{3,40}", apelido) else None
+    l, conta, aviso = _link_aberto(l["codigo"] if l else "")
+    return aviso or _abrir(l, conta, request, "link", "", ver)
+
+
+def _abrir(l, conta, request: Request, origem: str, u: str, ver: str):
     b, agora, ua = db.banco(), datetime.now(), request.headers.get("user-agent", "")
     pagina = l.get("tipo") == "pagina"
     destino = None if pagina else paginas.escolher_destino(l, ua, agora)
@@ -632,7 +823,7 @@ def toque(codigo: str, request: Request, u: str = "", q: str = "", ver: str = ""
         return _aviso("Link encerrado", "O prazo deste link terminou.", 410)
     if not ver and not ROBOS.search(ua):   # a conferência do dono (?ver=1), prévias de mensagem e robôs não são leituras
         b.toques.update_one({"link_id": l["_id"], "dia": agora.date().isoformat()},
-                            {"$inc": {"n": 1, "ap." + paginas.aparelho(ua): 1, f"h.{agora.hour:02d}": 1, "o." + ("qr" if q else "nfc"): 1},
+                            {"$inc": {"n": 1, "ap." + paginas.aparelho(ua): 1, f"h.{agora.hour:02d}": 1, "o." + origem: 1},
                              "$setOnInsert": {"conta_id": l["conta_id"]}}, upsert=True)
         uid = re.sub(r"[^0-9A-Fa-f]", "", u)[:20].upper()
         if uid:

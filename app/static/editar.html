@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B7A55">
+<title>Editar meu cartão · Tagconecta</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#EDF1EE;--surface:#fff;--ink:#12241D;--muted:#586A61;--line:#D5DED9;--accent:#0B7A55;--soft:#E1EEE8;--bad:#B3261E;--campo:#F3F6F4}
+@media (prefers-color-scheme:dark){:root{--bg:#0C1613;--surface:#15221D;--ink:#E7F0EB;--muted:#93A69D;--line:#2B3B34;--accent:#4FC79A;--soft:#1B2E27;--bad:#FF8A80;--campo:#0F1A16}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--line)}
+header b{font-size:18px}header a{color:var(--accent);font-weight:600;font-size:14px}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 110px}
+h1{font-size:26px;line-height:1.2;margin:4px 0 4px;text-wrap:balance}h2{font-size:17px;margin:18px 0 8px}
+.sub{color:var(--muted);margin:0 0 16px}
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.duas{display:block}
+form{display:flex;flex-direction:column;gap:12px}
+.campo{display:flex;flex-direction:column;gap:4px}
+label,legend{font-size:14px;font-weight:600}
+input[type=text],input[type=email],textarea,select{width:100%;font:inherit;color:inherit;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--campo)}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dica{font-size:13px;color:var(--muted);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px/1.2 inherit;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn.pri{color:#06231A}}
+.btn[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.mini{min-height:40px;padding:6px 12px;font-size:14px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.botao{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.botao .fila{flex-wrap:nowrap}.botao select{flex:1;min-width:0}
+.foto{width:60px;height:60px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.cor{display:flex;align-items:center;gap:8px;margin-left:auto}
+.cor input{width:46px;height:38px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.opcao{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;cursor:pointer}
+.opcao input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent)}
+.previa{display:none}
+.previa iframe{display:block;width:100%;height:68vh;border:1px solid var(--line);border-radius:22px;background:#F1F4F2}
+body.ver-previa .previa{display:block}body.ver-previa form{display:none}
+.barra{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.barra .btn{flex:1;max-width:420px}
+.msg{font-weight:600;margin:0}.msg.erro{color:var(--bad)}
+.caixa{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center;max-width:460px;margin:40px auto}
+[hidden]{display:none!important}
+@media (min-width:900px){.abas{display:none}.duas{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.previa,body.ver-previa .previa{display:block;position:sticky;top:16px}body.ver-previa form{display:flex}.previa iframe{height:min(660px,calc(100vh - 150px))}}
+</style>
+</head>
+<body>
+<header><b>Tagconecta</b><a id="ver" href="#" target="_blank" rel="noopener" hidden>Ver meu cartão</a></header>
+<main>
+  <div id="carregando" class="caixa"><p class="msg" role="status">Abrindo seu cartão…</p></div>
+  <div id="falha" class="caixa" hidden><h1>Link de edição inválido</h1><p class="sub" id="falha-msg" role="alert"></p></div>
+  <div id="editor" hidden>
+    <h1>Editar meu cartão</h1>
+    <p class="sub" id="quem"></p>
+    <div class="abas"><button class="btn" type="button" id="aba-editar" aria-pressed="true">Editar</button><button class="btn" type="button" id="aba-previa" aria-pressed="false">Prévia</button></div>
+    <div class="duas">
+      <form id="f" novalidate>
+        <div class="campo"><label for="titulo">Seu nome ou o nome do negócio</label><input id="titulo" type="text" maxlength="60" autocomplete="name"></div>
+        <div class="campo"><label for="subtitulo">Linha de baixo (opcional)</label><input id="subtitulo" type="text" maxlength="80" autocomplete="organization-title" placeholder="Cargo, empresa ou uma frase curta"></div>
+        <div class="campo"><label for="sobre">Texto (opcional)</label><textarea id="sobre" maxlength="400"></textarea></div>
+        <div class="fila"><img class="foto" id="foto-ver" alt="Foto atual" hidden><label class="btn mini" for="arq">Escolher foto ou logo</label><input id="arq" type="file" accept="image/*" hidden><button class="btn mini" type="button" id="sem-foto" hidden>Tirar foto</button>
+          <label class="cor" for="cor">Cor<input id="cor" type="color"></label></div>
+        <h2>Botões</h2>
+        <div id="botoes" style="display:flex;flex-direction:column;gap:10px"></div>
+        <button class="btn" type="button" id="mais">Adicionar botão</button>
+        <label class="opcao" for="vcard"><input type="checkbox" id="vcard"><span>Mostrar o botão Salvar contato, que põe meus dados na agenda de quem leu.</span></label>
+      </form>
+      <div class="previa"><iframe id="quadro" title="Prévia do cartão" tabindex="-1"></iframe><p class="dica" style="margin-top:6px">É assim que abre no celular de quem encostar na etiqueta. Aqui os botões não funcionam.</p></div>
+    </div>
+  </div>
+</main>
+<div class="barra" id="barra" hidden><p class="msg" id="msg" role="status"></p><button class="btn pri" type="button" id="salvar">Salvar</button></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var TIPOS = { whatsapp: ['WhatsApp', '75 99999-0000'], telefone: ['Ligar', '75 99999-0000'], email: ['E-mail', 'voce@email.com'], instagram: ['Instagram', '@seuperfil'], tiktok: ['TikTok', '@seuperfil'], link: ['Site ou link', 'https://seusite.com.br'], mapa: ['Como chegar', 'Rua, número, cidade'], avaliacao: ['Avaliar no Google', 'Link de avaliação do Google'], pix: ['Chave Pix', 'Chave ou código copia e cola'] };
+  var codigo = location.pathname.split('/').filter(Boolean).pop(), chave = decodeURIComponent(location.hash.slice(1));
+  var pagina = null, foto, fotoVer = null, relogio, pedido = 0, sujo = false;
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function api(caminho, metodo, corpo) {
+    return fetch('/api/publico/pagina/' + codigo + (caminho || ''), { method: metodo || 'GET', headers: { 'X-Chave': chave, 'X-TC': '1', 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Não foi possível concluir. Tente de novo.'); return d; }); });
+  }
+  function falhar(m) { $('#carregando').hidden = true; $('#editor').hidden = true; $('#barra').hidden = true; $('#falha-msg').textContent = m; $('#falha').hidden = false; }
+  function ler() {
+    pagina.titulo = $('#titulo').value; pagina.subtitulo = $('#subtitulo').value; pagina.sobre = $('#sobre').value; pagina.cor = $('#cor').value; pagina.salvar_contato = $('#vcard').checked;
+    pagina.botoes = [].map.call(document.querySelectorAll('.botao'), function (d) { return { id: d.dataset.id || undefined, tipo: d.querySelector('select').value, valor: d.querySelector('.valor').value, rotulo: d.querySelector('.rotulo').value }; });
+  }
+  function desenharBotoes() {
+    $('#botoes').innerHTML = pagina.botoes.map(function (b, i) {
+      return '<div class="botao" data-id="' + esc(b.id || '') + '"><div class="fila"><select aria-label="Tipo do botão ' + (i + 1) + '">' + Object.keys(TIPOS).map(function (k) { return '<option value="' + k + '"' + (k === b.tipo ? ' selected' : '') + '>' + esc(TIPOS[k][0]) + '</option>'; }).join('') + '</select>' +
+        '<button class="btn mini" type="button" data-sobe="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Subir botão ' + (i + 1) + '">↑</button><button class="btn mini" type="button" data-tira="' + i + '" aria-label="Remover botão ' + (i + 1) + '">Remover</button></div>' +
+        '<input class="valor" type="text" autocapitalize="off" autocomplete="off" aria-label="Conteúdo do botão ' + (i + 1) + '" value="' + esc(b.valor || '') + '" placeholder="' + esc(TIPOS[b.tipo][1]) + '">' +
+        '<input class="rotulo" type="text" maxlength="40" autocomplete="off" aria-label="Texto do botão ' + (i + 1) + '" value="' + esc(b.rotulo || '') + '" placeholder="Texto do botão (opcional)"></div>';
+    }).join('') || '<p class="dica">Nenhum botão ainda.</p>';
+    $('#mais').hidden = pagina.botoes.length >= 12;
+  }
+  function desenharFoto() {
+    var f = foto === undefined ? fotoVer : foto;
+    $('#foto-ver').hidden = !f; if (f) $('#foto-ver').src = f;
+    $('#sem-foto').hidden = !f;
+  }
+  function previa() {
+    ler(); var meu = ++pedido;
+    api('/previa', 'POST', { pagina: pagina, foto: foto === undefined ? fotoVer : foto }).then(function (d) { if (meu === pedido) $('#quadro').srcdoc = d.html; }, function () {});
+  }
+  function mudou() { sujo = true; $('#msg').textContent = ''; $('#msg').className = 'msg'; clearTimeout(relogio); relogio = setTimeout(previa, 350); }
+  function abrir(d) {
+    pagina = d.pagina; fotoVer = d.foto_url; foto = undefined;
+    $('#titulo').value = pagina.titulo || ''; $('#subtitulo').value = pagina.subtitulo || ''; $('#sobre').value = pagina.sobre || ''; $('#cor').value = pagina.cor || '#0B7A55'; $('#vcard').checked = !!pagina.salvar_contato;
+    if (d.url) { $('#ver').href = d.url + '?ver=1'; $('#ver').hidden = false; }
+    if (d.empresa) $('#quem').textContent = 'Cartão entregue por ' + d.empresa + '. O que você salvar aqui aparece na hora para quem encostar na etiqueta.';
+    desenharBotoes(); desenharFoto();
+  }
+  if (!chave) { falhar('Abra o link completo que você recebeu. Faltou a parte depois do sinal #.'); return; }
+  api().then(function (d) { abrir(d); $('#carregando').hidden = true; $('#editor').hidden = false; $('#barra').hidden = false; previa(); }, function (e) { falhar(e.message); });
+
+  $('#f').addEventListener('input', mudou);
+  $('#f').addEventListener('change', function (ev) {
+    var d = ev.target.closest('.botao');
+    if (d && ev.target.tagName === 'SELECT') d.querySelector('.valor').placeholder = TIPOS[ev.target.value][1];
+    if (ev.target.id !== 'arq') mudou();
+  });
+  $('#f').addEventListener('submit', function (ev) { ev.preventDefault(); });
+  $('#botoes').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    ler();
+    if (b.dataset.tira != null) pagina.botoes.splice(+b.dataset.tira, 1);
+    else if (b.dataset.sobe != null) { var i = +b.dataset.sobe; pagina.botoes.splice(i - 1, 0, pagina.botoes.splice(i, 1)[0]); }
+    else return;
+    desenharBotoes(); mudou();
+  });
+  $('#mais').addEventListener('click', function () { ler(); pagina.botoes.push({ tipo: 'whatsapp' }); desenharBotoes(); mudou(); var s = document.querySelectorAll('.botao select'); s[s.length - 1].focus(); });
+  $('#sem-foto').addEventListener('click', function () { foto = null; fotoVer = null; desenharFoto(); mudou(); });
+  $('#arq').addEventListener('change', function (ev) {
+    var arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return;
+    var img = new Image(), url = URL.createObjectURL(arq);
+    img.onload = function () {
+      var L = 320, c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = L;
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, L, L); x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, L, L);
+      URL.revokeObjectURL(url); foto = c.toDataURL('image/jpeg', 0.82); desenharFoto(); mudou();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); $('#msg').textContent = 'Não consegui abrir esta imagem.'; $('#msg').className = 'msg erro'; };
+    img.src = url;
+  });
+  function aba(qual) { document.body.classList.toggle('ver-previa', qual === 'previa'); $('#aba-editar').setAttribute('aria-pressed', qual !== 'previa'); $('#aba-previa').setAttribute('aria-pressed', qual === 'previa'); if (qual === 'previa') previa(); scrollTo(0, 0); }
+  $('#aba-editar').addEventListener('click', function () { aba('editar'); });
+  $('#aba-previa').addEventListener('click', function () { aba('previa'); });
+  $('#salvar').addEventListener('click', function () {
+    ler(); var b = $('#salvar'), m = $('#msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Salvando…';
+    var corpo = { pagina: pagina }; if (foto !== undefined) corpo.foto = foto;
+    api('', 'PUT', corpo).then(function (d) { pagina = d.pagina; fotoVer = d.foto_url; foto = undefined; sujo = false; desenharBotoes(); desenharFoto(); m.textContent = 'Salvo. Já está valendo.'; previa(); },
+      function (e) { m.className = 'msg erro'; m.textContent = e.message; aba('editar'); }).then(function () { b.disabled = false; });
+  });
+  addEventListener('beforeunload', function (ev) { if (sujo) { ev.preventDefault(); ev.returnValue = ''; } });
+})();
+</script>
+</body>
+</html>
